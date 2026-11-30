@@ -11,6 +11,7 @@ import { AdminData } from "../context/admins"
 import { ClientData } from "../context/clients"
 import api, { setAccessToken } from "../axios"
 import { clearUser, readUser } from "../utils/session"
+import NotFound from "../components/NotFound"
 
 // Sahifa almashganda tepaga qaytaradi. Manzilda #bo'lim bo'lsa (masalan /home#narxlar),
 // boshqa sahifadan kelganda ham o'sha bo'limga olib boradi. Bir sahifa ichidagi #havolalarni
@@ -114,7 +115,7 @@ const Root = () => {
 
           <Route path="/login" element={<SessionRedirect><Login /></SessionRedirect>} />
 
-          <Route path="*" element={<h1>404 Not Found</h1>} />
+          <Route path="*" element={<NotFound/>} />
      </Routes>
 }
 

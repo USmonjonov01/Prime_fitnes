@@ -88,7 +88,7 @@ export const DEMO = {
 }
 
 // TODO: zal necha yildan beri ishlayotganini egasidan so'rang. Hozirgi yil namuna.
-export const OPENED_YEAR = 2023
+export const OPENED_YEAR = 2026
 
 // TODO: zal egasi aytgan hikoya bilan almashtiring.
 export const STORY = [
