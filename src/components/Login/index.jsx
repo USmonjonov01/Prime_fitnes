@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import {
-     Cases, Contact, Field, Form, Grid, Info, InfoLead, InfoTitle, Input, Notice, Page, Steps, Submit, Title,
+     Cases,BackLink, Contact, Field, Form, Grid, Info, InfoLead, InfoTitle, Input, Notice, Page, Steps, Submit, Title,
 } from "./style"
 import { INSTAGRAM, PHONE, PHONE_VIEW } from "../../utils/gym"
 import api, { apiMessage, setAccessToken } from "../../axios"
@@ -135,6 +135,7 @@ const Login = () => {
                               {error && <Notice role="alert" $tone="error">{error}</Notice>}
                          </Form>
                     </> : <>
+                    <BackLink to="/home"><span aria-hidden="true">←</span> Bosh sahifaga qaytish</BackLink>
                          <Title id="login-title">Kirish</Title>
                          <Form onSubmit={handleLogin}>
                               <Field>

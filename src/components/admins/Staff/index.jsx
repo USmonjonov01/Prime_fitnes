@@ -7,6 +7,7 @@ import {
 } from "./style"
 import { NotificationData } from "../../../context/notifications"
 import api from "../../../axios"
+import { PhoneInput } from "../../FormattedInput"
 
 /* ------------------------------------------------------------------------------------------
    XODIMLAR (faqat ega): yangi xodim qo'shish, parolini tiklash, bloklash va faollashtirish.
@@ -81,7 +82,7 @@ const AddStaffModal = ({ onClose, onSave }) => (
                </DialogField>
                <DialogField>
                     <label htmlFor="staff-phone">Telefon raqami</label>
-                    <DialogInput id="staff-phone" name="phone_number" type="tel" inputMode="tel" autoComplete="off" placeholder="+998 90 123 45 67" required />
+                    <PhoneInput Input={DialogInput} id="staff-phone" name="phone_number" required />
                     <small>Xodim shu raqam bilan tizimga kiradi.</small>
                </DialogField>
                <DialogActions>

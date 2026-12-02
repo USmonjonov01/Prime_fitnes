@@ -9,6 +9,7 @@ import {
 import { colors, layout } from "../../../utils/theme"
 import { NotificationData } from "../../../context/notifications"
 import api from "../../../axios"
+import { MoneyInput } from "../../FormattedInput"
 
 /* ------------------------------ Yordamchilar ------------------------------ */
 // Dashboard dagi yordamchilarning nusxasi (umumiy util fayli yo'q, shuning uchun har komponentda o'zi bor).
@@ -96,7 +97,7 @@ const AddExpenseModal = ({ onClose, onSave }) => (
           }}>
                <DialogField>
                     <label htmlFor="expense-amount">Summa, so'm</label>
-                    <DialogInput id="expense-amount" name="amount" type="number" inputMode="numeric" min="1" step="1" placeholder="Masalan, 3000000" data-autofocus required />
+                    <MoneyInput Input={DialogInput} id="expense-amount" name="amount" placeholder="Masalan, 3 000 000" data-autofocus required />
                </DialogField>
                <DialogField>
                     <label htmlFor="expense-category">Turi</label>

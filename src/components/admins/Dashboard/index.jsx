@@ -17,6 +17,7 @@ import api from "../../../axios"
 import ActivityFeed from "../../ActivityFeed"
 import PhoneVerify from "../../PhoneVerify"
 import QrScanner from "../../QrScanner"
+import { PhoneInput } from "../../FormattedInput"
 
 const ICONS = {
      ticket: "M3 8a2 2 0 002-2h14a2 2 0 002 2v3a2 2 0 000 4v3a2 2 0 00-2 2H5a2 2 0 00-2-2v-3a2 2 0 000-4V8zM14 6v12",
@@ -104,7 +105,7 @@ const AddCustomerModal = ({ onClose, onSave }) => (
                </DialogField>
                <DialogField>
                     <label htmlFor="new-phone">Telefon raqami</label>
-                    <DialogInput id="new-phone" name="phone_number" type="tel" inputMode="tel" autoComplete="off" placeholder="+998 90 123 45 67" required />
+                  <PhoneInput Input={DialogInput} id="new-phone" name="phone_number" required />
                     <small>Mijoz shu raqam bilan tizimga kiradi.</small>
                </DialogField>
                <DialogActions>

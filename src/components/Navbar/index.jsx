@@ -31,7 +31,7 @@ const Navbar = function () {
           <Bar>
                {/* TODO: logo tayyor bo'lgach shu yerga qo'yiladi */}
                <Brand to="/home" onClick={close} aria-label="Gym Prime Fit, bosh sahifa">
-                    PRIME <span>FITNES</span>
+                    PRIME <span>FIT</span>
                </Brand>
 
                <Links aria-label="Asosiy menyu">

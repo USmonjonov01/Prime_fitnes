@@ -11,6 +11,7 @@ import { NotificationData } from "../../../context/notifications"
 import { MessageData } from "../../../context/messages"
 import { message } from "../../../context/messages/reducer"
 import api from "../../../axios"
+import { PhoneInput } from "../../FormattedInput"
 
 const ICONS = {
      plus: "M12 5v14M5 12h14",
@@ -180,7 +181,7 @@ const AddCustomerModal = ({ onClose, onSave }) => (
                </DialogField>
                <DialogField>
                     <label htmlFor="new-phone">Telefon raqami</label>
-                    <DialogInput id="new-phone" name="phone_number" type="tel" inputMode="tel" autoComplete="off" placeholder="+998 90 123 45 67" required />
+                    <PhoneInput Input={DialogInput} id="new-phone" name="phone_number" required />
                     <small>Mijoz shu raqam bilan tizimga kiradi.</small>
                </DialogField>
                <DialogActions>

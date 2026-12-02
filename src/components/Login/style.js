@@ -1,5 +1,6 @@
 import styled, { css } from "styled-components"
 import { colors, display, fonts, layout, media } from "../../utils/theme"
+import { Link } from "react-router-dom"
 
 export const Page = styled.main`
      min-height: 100vh;
@@ -7,6 +8,47 @@ export const Page = styled.main`
      background:
           radial-gradient(70% 55% at 12% 0%, rgba(27, 59, 232, 0.45) 0%, rgba(5, 9, 24, 0) 70%),
           ${colors.night};
+`
+
+export const BackLink = styled(Link)`
+     display: inline-flex;
+     align-items: center;
+     gap: 0.55rem;
+     width: fit-content;
+     margin-bottom: 1.5rem;
+     color: ${colors.steel};
+     font-size: 0.95rem;
+     font-weight: 600;
+     text-decoration: none;
+     transition: color 0.2s ease;
+
+     span {
+          display: inline-block;
+          color: ${colors.neon};
+          transition: transform 0.2s ease;
+     }
+
+     &:hover {
+          color: ${colors.floor};
+     }
+
+     &:hover span {
+          transform: translateX(-3px);
+     }
+
+     &:focus-visible {
+          outline: 2px solid ${colors.neon};
+          outline-offset: 4px;
+          border-radius: 2px;
+     }
+
+     @media (prefers-reduced-motion: reduce) {
+          transition: none;
+
+          span {
+               transition: none;
+          }
+     }
 `
 
 export const Grid = styled.div`
