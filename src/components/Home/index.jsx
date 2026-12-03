@@ -6,7 +6,9 @@ import {
      Tickets, Title, Wash, Wrap,
 } from "./style"
 import HeroBackground from "./HeroBackground"
-import { ADDRESS, EQUIPMENT, INSTAGRAM, PHONE, PHONE_VIEW, PRICES } from "../../utils/gym"
+import { ADDRESS, EQUIPMENT, INSTAGRAM, PHONE, PHONE_VIEW } from "../../utils/gym"
+import { usePlans } from "../../utils/plans"
+import PlansGate, { DiscountNote } from "../PlansGate"
 
 // Zal rasmlarini qo'yish: rasmni src/assets/gym/ papkasiga tashlang, keyin shu yerda import qiling:
 //   import hall1 from "../../assets/gym/hall-1.jpg"
@@ -20,7 +22,7 @@ const GALLERY = [
      { src: null, alt: "Mashq qilayotganlar", label: "Zal muhiti (rasm joyi)" },
 ]
 
-const PriceTicket = ({ name, note, price, featured, includes }) => {
+const PriceTicket = ({ name, note, price, featured, includes, ...plan }) => {
      const [open, setOpen] = useState(false)
      const moreId = useId()
 
@@ -28,6 +30,7 @@ const PriceTicket = ({ name, note, price, featured, includes }) => {
           <TicketTop $featured={featured}>
                <h3>{name}</h3>
                <p>{note}</p>
+               <DiscountNote plan={plan} />
           </TicketTop>
           <TicketBottom $featured={featured}>
                {price
@@ -57,6 +60,7 @@ const PriceTicket = ({ name, note, price, featured, includes }) => {
 }
 
 const Home = () => {
+     const plans = usePlans()
      return <main>
           <Hero>
                <HeroBackground />
@@ -108,9 +112,11 @@ const Home = () => {
           <PricingSection id="narxlar">
                <Wrap>
                     <SectionTitle>Narxlar</SectionTitle>
-                    <Tickets>
-                         {PRICES.map(({ id, ...ticket }) => <PriceTicket key={id} {...ticket} />)}
-                    </Tickets>
+                    <PlansGate plans={plans}>
+                         {(list) => <Tickets>
+                              {list.map(({ id, ...ticket }) => <PriceTicket key={id} {...ticket} />)}
+                         </Tickets>}
+                    </PlansGate>
                </Wrap>
           </PricingSection>
 

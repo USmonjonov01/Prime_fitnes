@@ -1,73 +1,58 @@
 import { useEffect, useRef, useState } from "react"
-import { Badge, Box, CodeInput, Ghost, Head, Hint, Note, Primary, Row } from "./style"
-import api, { apiMessage } from "../../axios"
+import { QRCodeSVG } from "qrcode.react"
+import { Badge, Box, Ghost, Head, Hint, Primary, QrBox, Row } from "./style"
+import api from "../../axios"
+import { botLink } from "../../utils/telegram"
 
-// Mijozning telefon raqamini SMS kod bilan tasdiqlash. Tasdiqlash majburiy emas: mijoz tasdiqlanmasa ham ishlayveradi.
-//   POST /phone/customers/:id/send-code   mijozning raqamiga 6 xonali kod yuboradi
-//   POST /phone/customers/:id/verify      { code } mijoz aytgan kodni tekshiradi
-// customer: { id, phone_number, phone_verified }. Tasdiqlangach onVerified() chaqiriladi (ro'yxatdagi belgini yangilash uchun).
-// Xabarlar modal ichida, matn bilan ko'rsatiladi: antd bildirishnomalari <dialog> ning orqasida qolib ketadi.
+/* ------------------------------------------------------------------------------------------
+   TELEFON RAQAMINI TELEGRAM BOT ORQALI TASDIQLASH (xodim ekrani).
+   Mijoz botni ochib "Raqamni yuborish" tugmasini bosadi. Telegram raqamni o'zi tasdiqlab yuboradi, bot uni zaldagi
+   raqam bilan solishtiradi. Xodim bu yerda ko'rsatma va botga QR havola ko'radi, mijoz tasdiqlashi bilan belgi o'zi o'zgaradi.
+
+   Tasdiqlash majburiy emas: mijozning telefoni yonida bo'lmasa o'tkazib yuboriladi va hech narsa bloklanmaydi.
+
+   customer: { id, phone_number, phone_verified }. Tasdiqlangach onVerified() chaqiriladi (ro'yxatdagi belgini yangilash uchun).
+   Holat har 4 soniyada GET /customers/:id dan tekshiriladi (10 daqiqagacha, sahifa ko'rinib turgandagina).
+------------------------------------------------------------------------------------------ */
+
+const POLL_MS = 4000
+const POLL_FOR_MS = 10 * 60 * 1000
 
 const PhoneVerify = ({ customer, onVerified }) => {
      const [verified, setVerified] = useState(Boolean(customer.phone_verified))
-     const [sentTo, setSentTo] = useState(null) // kod yuborilgan niqoblangan raqam; null: hali yuborilmagan
-     const [code, setCode] = useState("")
-     const [wait, setWait] = useState(0) // qayta yuborishgacha qolgan soniya
-     const [busy, setBusy] = useState(false)
-     const [note, setNote] = useState(null) // { tone: "ok" | "error", text }
-     const [focusTick, setFocusTick] = useState(0) // kod yuborilgach maydonga fokus beriladi
-     const inputRef = useRef(null)
+     const [copied, setCopied] = useState(false)
+     const onVerifiedRef = useRef(onVerified)
+     const link = botLink()
+
+     useEffect(() => { onVerifiedRef.current = onVerified })
 
      useEffect(() => {
-          if (wait <= 0) return undefined
-          const timer = setTimeout(() => setWait((n) => n - 1), 1000)
-          return () => clearTimeout(timer)
-     }, [wait])
-
-     useEffect(() => {
-          if (focusTick) inputRef.current?.focus()
-     }, [focusTick])
-
-     const fail = (error, fallback) => {
-          const info = error?.response?.data?.error
-          if (info?.code === "CODE_COOLDOWN" && info.details?.retry_after) setWait(info.details.retry_after)
-          if (info?.code === "ALREADY_VERIFIED") { setVerified(true); onVerified?.(); return }
-          const text = error?.response ? apiMessage(error, fallback) : "Serverga ulanib bo'lmadi. Internetni tekshiring."
-          const left = info?.details?.attempts_left
-          setNote({ tone: "error", text: left ? `${text}. Qolgan urinishlar: ${left}` : text })
-     }
-
-     const sendCode = async () => {
-          setBusy(true)
-          setNote(null)
-          try {
-               const { data } = await api.post(`/phone/customers/${customer.id}/send-code`)
-               setSentTo(data.sent_to)
-               setWait(data.resend_in)
-               setCode("")
-               setNote({ tone: "ok", text: "Kod yuborildi. Uni mijozdan so'rang." })
-               setFocusTick((n) => n + 1)
-          } catch (error) {
-               fail(error, "Kodni yuborib bo'lmadi.")
-          } finally {
-               setBusy(false)
+          if (verified) return undefined
+          let alive = true
+          const check = async () => {
+               if (document.visibilityState !== "visible") return
+               try {
+                    const { data } = await api.get(`/customers/${customer.id}`)
+                    if (alive && data.customer?.phone_verified) {
+                         setVerified(true)
+                         onVerifiedRef.current?.()
+                    }
+               } catch {
+                    // keyingi urinishda qayta tekshiriladi
+               }
           }
-     }
+          const timer = setInterval(check, POLL_MS)
+          const stop = setTimeout(() => clearInterval(timer), POLL_FOR_MS)
+          return () => { alive = false; clearInterval(timer); clearTimeout(stop) }
+     }, [verified, customer.id])
 
-     const verify = async () => {
-          if (code.length !== 6 || busy) return
-          setBusy(true)
-          setNote(null)
+     const copy = async () => {
           try {
-               await api.post(`/phone/customers/${customer.id}/verify`, { code })
-               setVerified(true)
-               onVerified?.()
-          } catch (error) {
-               fail(error, "Kodni tekshirib bo'lmadi.")
-               setCode("")
-               setFocusTick((n) => n + 1)
-          } finally {
-               setBusy(false)
+               await navigator.clipboard.writeText(link)
+               setCopied(true)
+               setTimeout(() => setCopied(false), 2000)
+          } catch {
+               // Nusxalab bo'lmasa havola ko'rinib turibdi: qo'lda nusxalanadi
           }
      }
 
@@ -86,38 +71,25 @@ const PhoneVerify = ({ customer, onVerified }) => {
                <Badge $tone="warn">Tasdiqlanmagan</Badge>
           </Head>
 
-          {!sentTo
-               ? <>
-                    <Hint>{customer.phone_number} raqamiga 6 xonali kod SMS qilib yuboriladi. Mijoz kodni aytadi, siz shu yerga yozasiz.</Hint>
-                    <Row>
-                         <Primary type="button" disabled={busy} onClick={sendCode}>{busy ? "Yuborilmoqda..." : "Kod yuborish"}</Primary>
-                    </Row>
-               </>
-               : <>
-                    <Hint>Kod {sentTo} raqamiga yuborildi. 5 daqiqa amal qiladi.</Hint>
-                    <Row>
-                         <CodeInput
-                              ref={inputRef}
-                              aria-label="SMS kod"
-                              type="text"
-                              inputMode="numeric"
-                              autoComplete="one-time-code"
-                              placeholder="000000"
-                              value={code}
-                              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                              // Bu blok boshqa formaning ichida bo'lishi mumkin: Enter butun formani yubormasin
-                              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); verify() } }}
-                         />
-                         <Primary type="button" disabled={busy || code.length !== 6} onClick={verify}>Tasdiqlash</Primary>
-                    </Row>
-                    <Row>
-                         <Ghost type="button" disabled={busy || wait > 0} onClick={sendCode}>
-                              {wait > 0 ? `Qayta yuborish: ${wait} s` : "Kodni qayta yuborish"}
-                         </Ghost>
-                    </Row>
-               </>}
+          <Hint>
+               Mijoz Telegramda botni ochib, <b>«Raqamni yuborish»</b> tugmasini bosadi. Raqam {customer.phone_number} bo'lgan
+               Telegram akkaunt kerak. Tasdiqlansa shu yerda belgi o'zi o'zgaradi.
+          </Hint>
 
-          <Note role="status" aria-live="polite" $tone={note?.tone}>{note?.text ?? ""}</Note>
+          {link
+               ? <Row>
+                    <QrBox><QRCodeSVG value={link} size={128} level="M" marginSize={0} title="Botni ochish uchun QR kod" /></QrBox>
+                    <div>
+                         <Row>
+                              <Primary as="a" href={link} target="_blank" rel="noreferrer">Botni ochish</Primary>
+                              <Ghost type="button" onClick={copy}>{copied ? "Nusxalandi" : "Havolani nusxalash"}</Ghost>
+                         </Row>
+                         <Hint>{link}</Hint>
+                    </div>
+               </Row>
+               : <Hint>Bot manzili sozlanmagan (.env: VITE_TELEGRAM_BOT). Mijozga botning nomini ayting.</Hint>}
+
+          <Hint>Telefoni yonida bo'lmasa, o'tkazib yuboring: mijoz keyin ham tasdiqlashi mumkin, hech narsa bloklanmaydi.</Hint>
      </Box>
 }
 

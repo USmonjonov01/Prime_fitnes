@@ -1,0 +1,540 @@
+import styled, { css } from "styled-components"
+import { colors, display, fonts, layout, media } from "../../../utils/theme"
+
+const focusRing = css`
+     &:focus-visible {
+          outline: 3px solid ${colors.neon};
+          outline-offset: 2px;
+     }
+`
+
+export const PageHead = styled.div`
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     flex-wrap: wrap;
+     gap: 0.75rem 1.5rem;
+`
+
+export const PageTitle = styled.h1`
+     ${display};
+     font-size: clamp(1.75rem, 4vw, 2.5rem);
+`
+
+export const Figures = styled.dl`
+     display: grid;
+     grid-template-columns: 1fr 1fr;
+     border-top: 1px solid ${colors.line};
+     border-bottom: 1px solid ${colors.line};
+
+     ${media.desktop} {
+          grid-auto-flow: column;
+          grid-auto-columns: 1fr;
+          grid-template-columns: none;
+     }
+`
+
+export const Figure = styled.div`
+     display: grid;
+     gap: 0.25rem;
+     padding: 1.1rem 1rem;
+     border-right: 1px solid ${colors.line};
+
+     &:nth-child(2n) {
+          border-right: 0;
+     }
+
+     &:nth-child(n + 3) {
+          border-top: 1px solid ${colors.line};
+     }
+
+     ${media.desktop} {
+          &:nth-child(2n) {
+               border-right: 1px solid ${colors.line};
+          }
+
+          &:nth-child(n + 3) {
+               border-top: 0;
+          }
+
+          &:last-child {
+               border-right: 0;
+          }
+     }
+
+     strong {
+          font-family: ${fonts.heading};
+          font-weight: 800;
+          font-stretch: 115%;
+          font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+          line-height: 1.1;
+          color: ${({ $warn }) => ($warn ? colors.warn : colors.floor)};
+     }
+
+     span {
+          color: ${colors.steel};
+          font-size: 0.9375rem;
+     }
+`
+
+export const Panel = styled.section`
+     min-width: 0;
+`
+
+export const PanelTitle = styled.h2`
+     ${display};
+     font-size: 1.25rem;
+     padding-bottom: 0.9rem;
+     border-bottom: 1px solid ${colors.line};
+`
+
+export const Empty = styled.section`
+     color: ${colors.steel};
+     display: grid;
+     gap: 0.6rem;
+     padding: clamp(1.25rem, 3vw, 2rem);
+     border: 1px dashed ${colors.line};
+     border-radius: ${layout.radius};
+
+     h2 {
+          ${display};
+          font-size: 1.5rem;
+     }
+
+     p {
+          color: ${colors.steel};
+     }
+`
+
+export const ActionButton = styled.button`
+     display: inline-flex;
+     align-items: center;
+     gap: 0.6rem;
+     min-height: 3rem;
+     padding: 0 1.25rem;
+     border: 1px solid ${colors.neon};
+     border-radius: ${layout.radius};
+     background: transparent;
+     color: ${colors.floor};
+     font-weight: 700;
+     cursor: pointer;
+     transition: background-color 0.15s ease, color 0.15s ease;
+
+     &:hover {
+          background: ${colors.neon};
+          color: ${colors.night};
+     }
+
+     ${focusRing}
+`
+
+/* Qidiruv va saralash */
+
+const fieldStyle = css`
+     width: 100%;
+     min-height: 3rem;
+     padding: 0 0.9rem;
+     border: 1px solid ${colors.line};
+     border-radius: ${layout.radius};
+     background: ${colors.night};
+     color: ${colors.floor};
+     font: inherit;
+
+     &:focus-visible {
+          outline: none;
+          border-color: ${colors.neon};
+          box-shadow: 0 0 0 3px rgba(141, 180, 255, 0.35);
+     }
+`
+
+const TONES = {
+     ok: colors.ok,
+     warn: colors.warn,
+     danger: colors.danger,
+     neutral: colors.steel,
+}
+
+// Holat har doim matn bilan ham yoziladi, rang faqat qo'shimcha belgi
+
+export const Status = styled.span`
+     display: inline-block;
+     flex-shrink: 0;
+     padding: 0.2rem 0.7rem;
+     border: 1px solid ${({ $tone }) => TONES[$tone] ?? colors.line};
+     border-radius: 999px;
+     color: ${({ $tone }) => TONES[$tone] ?? colors.floor};
+     font-size: 0.8125rem;
+     font-weight: 700;
+     white-space: nowrap;
+`
+
+export const Dialog = styled.dialog`
+     width: min(${({ $wide }) => ($wide ? "40rem" : "30rem")}, calc(100vw - 2rem));
+     max-height: calc(100vh - 2rem);
+     margin: auto;
+     padding: 0;
+     border: 1px solid ${colors.line};
+     border-radius: ${layout.radius};
+     background: ${colors.deep};
+     color: ${colors.floor};
+     overflow-y: auto;
+
+     &::backdrop {
+          background: rgba(5, 9, 24, 0.78);
+     }
+
+     &[open] {
+          animation: dialog-rise 0.2s ease-out;
+     }
+
+     @keyframes dialog-rise {
+          from {
+               opacity: 0;
+               transform: translateY(0.75rem);
+          }
+     }
+
+     @media (prefers-reduced-motion: reduce) {
+          &[open] {
+               animation: none;
+          }
+     }
+`
+
+export const DialogHead = styled.div`
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     gap: 1rem;
+     padding: 1.1rem 1.25rem;
+     border-bottom: 1px solid ${colors.line};
+
+     h2 {
+          ${display};
+          font-size: 1.3rem;
+          overflow-wrap: anywhere;
+     }
+`
+
+export const DialogClose = styled.button`
+     display: grid;
+     place-items: center;
+     flex-shrink: 0;
+     width: 2.5rem;
+     height: 2.5rem;
+     border: 1px solid ${colors.line};
+     border-radius: ${layout.radius};
+     background: transparent;
+     color: ${colors.steel};
+     cursor: pointer;
+
+     &:hover {
+          color: ${colors.floor};
+          border-color: ${colors.neon};
+     }
+
+     ${focusRing}
+`
+
+export const DialogForm = styled.form`
+     display: grid;
+     gap: 1.1rem;
+     padding: 1.25rem;
+`
+
+export const DialogField = styled.div`
+     display: grid;
+     gap: 0.4rem;
+
+     label {
+          font-weight: 600;
+     }
+
+     small {
+          color: ${colors.steel};
+          font-size: 0.875rem;
+     }
+`
+
+export const DialogInput = styled.input`
+     ${fieldStyle}
+`
+
+export const DialogActions = styled.div`
+     display: flex;
+     flex-wrap: wrap;
+     align-items: center;
+     justify-content: flex-end;
+     gap: 0.75rem;
+     padding-top: 0.25rem;
+`
+
+export const DialogCancel = styled.button`
+     min-height: 3rem;
+     padding: 0 1.25rem;
+     border: 1px solid ${colors.line};
+     border-radius: ${layout.radius};
+     background: transparent;
+     color: ${colors.steel};
+     font-weight: 600;
+     cursor: pointer;
+
+     &:hover {
+          color: ${colors.floor};
+          border-color: ${colors.steel};
+     }
+
+     ${focusRing}
+`
+
+export const DialogSubmit = styled.button`
+     min-height: 3rem;
+     padding: 0 1.5rem;
+     border: 0;
+     border-radius: ${layout.radius};
+     background: ${colors.electric};
+     color: #fff;
+     font-weight: 800;
+     cursor: pointer;
+     transition: background-color 0.15s ease;
+
+     &:hover {
+          background: ${colors.electricHover};
+     }
+
+     ${focusRing}
+`
+
+export const DangerButton = styled.button`
+     min-height: 3rem;
+     padding: 0 1.25rem;
+     border: 1px solid ${colors.danger};
+     border-radius: ${layout.radius};
+     background: transparent;
+     color: ${colors.danger};
+     font-weight: 700;
+     cursor: pointer;
+     transition: background-color 0.15s ease, color 0.15s ease;
+
+     &:hover {
+          background: ${colors.danger};
+          color: ${colors.night};
+     }
+
+     ${focusRing}
+`
+
+export const ConfirmText = styled.p`
+     flex: 1 1 14rem;
+     color: ${colors.floor};
+     font-weight: 600;
+`
+
+/* Mijoz tafsiloti */
+
+export const Hidden = styled.label`
+     position: absolute;
+     width: 1px;
+     height: 1px;
+     overflow: hidden;
+     clip-path: inset(50%);
+     white-space: nowrap;
+`
+
+
+export const DialogSelect = styled.select`
+     ${fieldStyle}
+`
+
+export const DialogTextarea = styled.textarea`
+     ${fieldStyle}
+     min-height: 6.5rem;
+     padding: 0.7rem 0.9rem;
+     resize: vertical;
+     line-height: 1.5;
+`
+
+export const CheckRow = styled.div`
+     display: flex;
+     align-items: flex-start;
+     gap: 0.75rem;
+
+     input {
+          flex-shrink: 0;
+          width: 1.25rem;
+          height: 1.25rem;
+          margin-top: 0.2rem;
+          accent-color: ${colors.electric};
+          cursor: pointer;
+     }
+
+     label {
+          cursor: pointer;
+          font-weight: 600;
+     }
+
+     small {
+          display: block;
+          color: ${colors.steel};
+          font-size: 0.875rem;
+          font-weight: 400;
+     }
+`
+
+export const Hint = styled.p`
+     color: ${colors.steel};
+     font-size: 0.9375rem;
+     max-width: 46rem;
+`
+
+export const Note = styled.p`
+     padding: 0.7rem 1rem;
+     border-left: 3px solid ${colors.warn};
+     background: rgba(245, 184, 61, 0.08);
+     font-size: 0.9375rem;
+`
+
+/* Abonementlar ro'yxati */
+export const PlanList = styled.ul`
+     display: grid;
+     gap: 1rem;
+     margin-top: 1rem;
+     list-style: none;
+
+     ${media.desktop} {
+          grid-template-columns: 1fr 1fr;
+     }
+`
+
+export const PlanCard = styled.li`
+     display: grid;
+     align-content: start;
+     gap: 0.9rem;
+     padding: 1.25rem;
+     border: 1px solid ${({ $featured }) => ($featured ? colors.neon : colors.line)};
+     border-radius: ${layout.radius};
+     background: ${({ $archived }) => ($archived ? "transparent" : "rgba(141, 180, 255, 0.05)")};
+     opacity: ${({ $archived }) => ($archived ? 0.8 : 1)};
+     min-width: 0;
+`
+
+export const PlanTop = styled.div`
+     display: flex;
+     flex-wrap: wrap;
+     align-items: center;
+     justify-content: space-between;
+     gap: 0.5rem 1rem;
+
+     h3 {
+          ${display};
+          font-stretch: 112%;
+          font-size: 1.3rem;
+          overflow-wrap: anywhere;
+     }
+`
+
+export const Badges = styled.div`
+     display: flex;
+     flex-wrap: wrap;
+     gap: 0.4rem;
+`
+
+export const Price = styled.p`
+     display: flex;
+     flex-wrap: wrap;
+     align-items: baseline;
+     gap: 0.2rem 0.7rem;
+
+     strong {
+          font-family: ${fonts.heading};
+          font-weight: 800;
+          font-size: clamp(1.6rem, 3.5vw, 2.1rem);
+          line-height: 1.1;
+          font-variant-numeric: tabular-nums;
+     }
+
+     s {
+          color: ${colors.steel};
+          font-variant-numeric: tabular-nums;
+     }
+
+     span {
+          color: ${colors.steel};
+     }
+`
+
+export const Meta = styled.dl`
+     display: grid;
+     grid-template-columns: repeat(3, minmax(0, 1fr));
+     gap: 0.75rem;
+
+     div {
+          display: grid;
+          gap: 0.1rem;
+          align-content: start;
+     }
+
+     dt {
+          color: ${colors.steel};
+          font-size: 0.8125rem;
+     }
+
+     dd {
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
+     }
+`
+
+export const DiscountLine = styled.p`
+     color: ${colors.warn};
+     font-size: 0.9375rem;
+     font-weight: 600;
+`
+
+export const CardActions = styled.div`
+     display: flex;
+     flex-wrap: wrap;
+     gap: 0.5rem;
+     padding-top: 0.25rem;
+`
+
+export const SmallButton = styled.button`
+     min-height: 2.75rem;
+     padding: 0 1rem;
+     border: 1px solid ${({ $danger }) => ($danger ? colors.danger : colors.line)};
+     border-radius: ${layout.radius};
+     background: transparent;
+     color: ${({ $danger }) => ($danger ? colors.danger : colors.floor)};
+     font: inherit;
+     font-weight: 600;
+     cursor: pointer;
+     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+     &:hover {
+          border-color: ${({ $danger }) => ($danger ? colors.danger : colors.neon)};
+          background: ${({ $danger }) => ($danger ? colors.danger : "transparent")};
+          color: ${({ $danger }) => ($danger ? colors.night : colors.neon)};
+     }
+
+     ${focusRing}
+`
+
+// Chegirma modalidagi natija: ega saqlashdan oldin nima bo'lishini ko'radi
+export const Preview = styled.div`
+     display: grid;
+     gap: 0.35rem;
+     padding: 0.9rem 1rem;
+     border: 1px solid ${colors.line};
+     border-radius: ${layout.radius};
+     background: rgba(141, 180, 255, 0.06);
+
+     strong {
+          font-size: 1.15rem;
+          font-variant-numeric: tabular-nums;
+     }
+
+     span {
+          color: ${colors.steel};
+          font-size: 0.9375rem;
+     }
+`

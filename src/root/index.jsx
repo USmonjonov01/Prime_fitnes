@@ -1,17 +1,16 @@
-import { Suspense, useEffect, useRef } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import Navbar from "../components/Navbar"
 import Data from "../utils/navbar"
 import Login from "../components/Login"
 import Sidebar from "../components/Sidebar"
 import { Content, Main, Shell } from "../components/Sidebar/style"
-import PrivateRoutes, { SessionRedirect } from "./privateRoutes"
-import sidebar, { AREAS } from "../utils/sidebar"
+import PrivateRoutes from "./privateRoutes"
+import sidebar, { AREAS, homeOf } from "../utils/sidebar"
+import { isMiniApp, prepareMiniApp } from "../utils/telegram"
 import { AdminData } from "../context/admins"
 import { ClientData } from "../context/clients"
-import api, { setAccessToken } from "../axios"
-import { clearUser, readUser } from "../utils/session"
-import NotFound from "../components/NotFound"
+import api, { getAccessToken, refreshSession, setAccessToken } from "../axios"
 
 // Sahifa almashganda tepaga qaytaradi. Manzilda #bo'lim bo'lsa (masalan /home#narxlar),
 // boshqa sahifadan kelganda ham o'sha bo'limga olib boradi. Bir sahifa ichidagi #havolalarni
@@ -42,6 +41,14 @@ const PublicLayout = () => <>
 // Ichki tizim karkasi (admin va mijoz uchun bitta): chapda Sidebar, o'ngda tanlangan bo'lim (Outlet).
 // Public Navbar bu yerda chiqmaydi. Foydalanuvchi Outlet context orqali bo'limlarga uzatiladi.
 // Sahifalar lazy yuklanadi, shuning uchun Suspense kerak.
+const readStored = () => {
+     try {
+          return JSON.parse(localStorage.getItem("userData"))
+     } catch {
+          return null
+     }
+}
+
 const DashboardLayout = () => {
      // Foydalanuvchi o'z tomonining contextidan olinadi. Sahifa yangilanganda context bo'sh bo'ladi,
      // shunda localStorage dagi userData dan tiklanadi (PrivateRoutes shu yozuvni tekshiradi).
@@ -50,8 +57,10 @@ const DashboardLayout = () => {
      const { pathname } = useLocation()
      const navigate = useNavigate()
 
-     const stored = readUser()
+     const stored = readStored()
      const isCustomer = stored?.role === "customer"
+     // Telegram mini ilovada telefon uchun mo'ljallangan karkas: yon menyu o'rniga pastki tab panel (mijozdagi kabi), xodim va egada ham
+     const bottomNav = isCustomer || isMiniApp()
      const side = isCustomer ? client : admin
      const dispatch = isCustomer ? clientDispatch : adminDispatch
      const user = side?.user ?? stored
@@ -60,10 +69,21 @@ const DashboardLayout = () => {
           if (stored && !side?.user) dispatch({ type: "LOGIN", payload: { user: stored } })
      }, [side?.user])   // eslint-disable-line react-hooks/exhaustive-deps
 
-     // Access tokenni tiklash PrivateRoutes da (useSession): bu yerga faqat tasdiqlangan foydalanuvchi keladi.
+     // Access token xotirada turadi: sahifa yangilansa yo'qoladi. Cookie dagi refresh token bilan jimgina tiklanadi.
+     // Tiklanmasa (sessiya tugagan yoki akkaunt bloklangan) login sahifasiga o'tadi.
+     const [ready, setReady] = useState(Boolean(getAccessToken()))
+     useEffect(() => {
+          if (ready) return
+          refreshSession()
+               .then(() => setReady(true))
+               .catch(() => {
+                    localStorage.removeItem("userData")
+                    navigate("/login", { replace: true })
+               })
+     }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
      // Chiqishdan keyin /login ga o'tish tugaguncha bir lahza foydalanuvchi yo'q: xato bermasdan bo'sh qoladi
-     if (!user) return null
+     if (!user || !ready) return null
 
      const items = sidebar.filter(i => i.roles.includes(user.role))
      const active = items.find(i => i.path === pathname)
@@ -73,19 +93,19 @@ const DashboardLayout = () => {
                user={user}
                items={items}
                activeId={active?.id}
-               isCustomer={isCustomer}
+               isCustomer={bottomNav}
                onSelect={(id) => navigate(items.find(i => i.id === id).path)}
                onLogout={async () => {
                     try { await api.post("/auth/logout") } catch { /* server javob bermasa ham chiqamiz */ }
                     setAccessToken(null)
                     adminDispatch({ type: "LOGOUT" })
                     clientDispatch({ type: "LOGOUT" })
-                    clearUser()
-                    navigate("/login", { replace: true })
+                    localStorage.removeItem("userData")
+                    navigate("/login")
                }}
           />
           <Main>
-               <Content $narrow={isCustomer}>
+               <Content $narrow={bottomNav}>
                     <Suspense fallback={null}>
                          <Outlet context={{ user, data: side?.data, checkInResult: side?.checkInResult }} />
                     </Suspense>
@@ -95,9 +115,14 @@ const DashboardLayout = () => {
 }
 
 const Root = () => {
+     useEffect(() => { prepareMiniApp() }, [])
+
+     // Mini ilovada ochiq sahifalar (Bosh sahifa, Xizmatlar) kerak emas: to'g'ri kirishga yoki o'z bosh sahifasiga
+     const entry = isMiniApp() ? (readStored()?.role ? homeOf(readStored().role) : "/login") : "/home"
+
      return <Routes>
           <Route element={<PublicLayout />}>
-               <Route path="/" element={<SessionRedirect guest="/home" />} />
+               <Route path="/" element={<Navigate to={entry} replace />} />
                {Data?.map(({ path, element: Element }) => (
                     <Route key={path} path={path} element={<Element />} />
                ))}
@@ -113,9 +138,9 @@ const Root = () => {
                </Route>
           ))}
 
-          <Route path="/login" element={<SessionRedirect><Login /></SessionRedirect>} />
+          <Route path="/login" element={<Login />} />
 
-          <Route path="*" element={<NotFound/>} />
+          <Route path="*" element={<h1>404 Not Found</h1>} />
      </Routes>
 }
 

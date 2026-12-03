@@ -10,8 +10,10 @@ import {
 } from "./style"
 import { BenchIcon, DumbbellIcon, RackIcon } from "./icons"
 import {
-     ADDRESS, EQUIPMENT, EXTRA_SERVICES, INSTAGRAM, MONTH_VISIT_LIMIT, PHONE, PHONE_VIEW, PRICES,
+     ADDRESS, EQUIPMENT, EXTRA_SERVICES, INSTAGRAM, MONTH_VISIT_LIMIT, PHONE, PHONE_VIEW,
 } from "../../utils/gym"
+import { usePlans } from "../../utils/plans"
+import PlansGate, { DiscountNote } from "../PlansGate"
 import Compare from "../Compare"
 
 const ICONS = [DumbbellIcon, RackIcon, BenchIcon]
@@ -81,6 +83,8 @@ const FaqRow = ({ q, a }) => {
 }
 
 const Services = () => {
+     const plans = usePlans()
+
      return <main>
           <PageHero>
                <HeroInner>
@@ -102,17 +106,18 @@ const Services = () => {
                          <SectionTitle>Abonementlar</SectionTitle>
                     </Head>
 
-                    <Plans>
-                         {PRICES.map(({ id, name, note, price, featured, includes }) => (
-                              <Plan key={id} $featured={featured}>
+                    <PlansGate plans={plans}>
+                    {(list) => <Plans>
+                         {list.map((plan) => {
+                              const { id, name, note, price, featured, includes } = plan
+                              return <Plan key={id} $featured={featured}>
                                    <PlanHead>
                                         <h3>{name}</h3>
                                         <PlanPrice>
-                                             {price
-                                                  ? <><strong>{price}</strong><span>so'm</span></>
-                                                  : <span>Narxi aniqlanmoqda</span>}
+                                             <strong>{price}</strong><span>so'm</span>
                                         </PlanPrice>
                                    </PlanHead>
+                                   <DiscountNote plan={plan} />
                                    <PlanRows>
                                         <PlanRow $featured={featured}>
                                              <dt>Muddati</dt>
@@ -122,16 +127,17 @@ const Services = () => {
                                              <dt>Nimalar kiradi</dt>
                                              <dd>{includes[0]}</dd>
                                         </PlanRow>
-                                        {id !== "day" && MONTH_VISIT_LIMIT !== null && (
+                                        {plan.months !== null && (
                                              <PlanRow $featured={featured}>
                                                   <dt>Tashriflar soni</dt>
-                                                  <dd>Oyiga {MONTH_VISIT_LIMIT} martagacha (kun ora)</dd>
+                                                  <dd>{plan.visitTotal} ta kirish, {plan.validDays} kun ichida</dd>
                                              </PlanRow>
                                         )}
                                    </PlanRows>
                               </Plan>
-                         ))}
-                    </Plans>
+                         })}
+                    </Plans>}
+                    </PlansGate>
 
                     <Compare />
                </Wrap>

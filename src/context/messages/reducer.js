@@ -23,6 +23,7 @@
      CHECK_IN_DENIED       { client?, code?, reason?: "not_found" | "expired" | "finished" | "blocked" }
                                                                                     kirishga ruxsat berilmadi
      CUSTOMER_ADDED        { client }                                               yangi mijoz qo'shildi
+     PHONE_VERIFIED        { client }                                               mijoz raqamini Telegram orqali tasdiqladi
      SUBSCRIPTION_SOLD     { client, plan, price, visitTotal?, endDate? }           abonement sotildi (plan: nom, masalan "1 oylik")
      CUSTOMER_STATUS_CHANGED { client, from, to }                                   mijoz holati o'zgardi ("active" -> ...)
 
@@ -167,6 +168,17 @@ const BUILDERS = {
                },
           ]
      },
+
+     PHONE_VERIFIED: ({ client }) => [
+          {
+               audience: "admin", clientId: client?.id, kind: "success", title: "Raqam tasdiqlandi",
+               text: `${nameOf(client)} telefon raqamini Telegram orqali tasdiqladi.`,
+          },
+          {
+               audience: "client", clientId: client?.id, kind: "success", title: "Raqamingiz tasdiqlandi",
+               text: "Telegram orqali tasdiqlandi. Endi mini ilovaga parolsiz kirasiz.",
+          },
+     ],
 
      SUBSCRIPTION_SOLD: ({ client, plan, price, visitTotal, endDate }) => {
           const name = plan ? `${plan} abonement` : "Abonement"

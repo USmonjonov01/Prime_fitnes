@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useOutletContext } from "react-router-dom"
 import {
      Empty, EmptyLink, Fact, Facts, Greeting, List, ListItem, Panel, PanelTitle, Plan, PlanHead, Stamp, StampNote, Stamps,
-     StatePill,
+     StatePill, VerifyNote,
 } from "./style"
 import { PHONE, PHONE_VIEW } from "../../../utils/gym"
 import { NotificationData } from "../../../context/notifications"
@@ -10,6 +10,7 @@ import { ClientData } from "../../../context/clients"
 import api from "../../../axios"
 import ActivityFeed from "../../ActivityFeed"
 import QrPass from "../../QrPass"
+import { botLink, getTelegram, isMiniApp } from "../../../utils/telegram"
 
 
 const Icon = () => (
@@ -44,7 +45,8 @@ const loadClient = async () => (await api.get("/me/dashboard")).data
 /* ------------------------------ Mijoz: bosh sahifa ------------------------------ */
 
 const ClientOverview = ({ user, data }) => {
-     const { abonement, history } = data
+     const { abonement, history, profile } = data
+     const bot = botLink()
      const left = abonement ? Math.max(0, abonement.visitTotal - abonement.visitUsed) : 0
      const state = abonement ? STATE[abonement.state] ?? STATE.active : null
      const firstName = user?.full_name?.split(" ")[0] ?? ""
@@ -58,6 +60,22 @@ const ClientOverview = ({ user, data }) => {
                <h1>Salom{firstName ? `, ${firstName}` : ""}</h1>
                {user?.code && <p>Zalga kirganda pastdagi QR kodni ko'rsating. Telefon ishlamasa kodingizni ayting: <strong>{user.code}</strong></p>}
           </Greeting>
+
+          {profile && !profile.phone_verified && <VerifyNote role="status">
+               <p>
+                    <strong>Telefon raqamingiz tasdiqlanmagan</strong>
+                    Telegram botda «Raqamni yuborish» tugmasini bosing. Bu majburiy emas: xizmatdan foydalanishga ta'sir qilmaydi.
+               </p>
+               {bot && <a
+                    href={bot}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => {
+                         const tg = getTelegram()
+                         if (isMiniApp() && tg?.openTelegramLink) { e.preventDefault(); tg.openTelegramLink(bot) } // Telegram ichida ochiladi
+                    }}
+               >Botni ochish</a>}
+          </VerifyNote>}
 
           <QrPass active={abonement?.state === "active"} />
 
@@ -153,4 +171,4 @@ const Dashboard = ({ user: userProp, data }) => {
      </>
 }
 
-export default Dashboard
+export default Dashboard

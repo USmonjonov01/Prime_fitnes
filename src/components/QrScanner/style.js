@@ -48,3 +48,26 @@ export const Problem = styled.p`
      background: rgba(255, 93, 93, 0.22);
      font-weight: 600;
 `
+
+// Telegram ichki skaneri uchun tugma
+export const NativeButton = styled.button`
+     min-height: 3rem;
+     padding: 0 1.25rem;
+     border: 0;
+     border-radius: ${layout.radius};
+     background: ${colors.electric};
+     color: #fff;
+     font: inherit;
+     font-weight: 800;
+     cursor: pointer;
+
+     &:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+     }
+
+     &:focus-visible {
+          outline: 3px solid ${colors.neon};
+          outline-offset: 2px;
+     }
+`

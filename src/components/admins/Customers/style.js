@@ -546,3 +546,9 @@ export const SheetItem = styled.li`
 export const Muted = styled.p`
      color: ${colors.steel};
 `
+// Ro'yxat qatorida: raqami tasdiqlanmagan mijozga belgi (faqat ogohlantirish, hech narsa bloklanmaydi)
+export const Unverified = styled.span`
+     color: ${colors.warn};
+     font-size: 0.85rem;
+     font-weight: 600;
+`

@@ -21,7 +21,7 @@ const useCaret = (ref) => {
 /* ------------------------------ Summa ------------------------------ */
 // name="amount" -> formaga "3000000" tushadi. max dan oshsa forma yuborilmaydi va sabab ko'rsatiladi.
 
-export const MoneyInput = ({ Input = "input", name, max = 1_000_000_000, defaultValue = "", onValue, ...rest }) => {
+export const MoneyInput = ({ Input = "input", name, min = 1, max = 1_000_000_000, defaultValue = "", onValue, ...rest }) => {
      const [digits, setDigits] = useState(() => parseMoney(defaultValue))
      const ref = useRef(null)
      const caretRef = useCaret(ref)
@@ -31,10 +31,10 @@ export const MoneyInput = ({ Input = "input", name, max = 1_000_000_000, default
      useEffect(() => {
           if (!ref.current) return
           let error = ""
-          if (digits && number < 1) error = "Summa 0 dan katta bo'lsin"
+          if (digits && number < min) error = min <= 1 ? "Summa 0 dan katta bo'lsin" : `Summa kamida ${formatMoney(String(min))} so'm bo'lsin`
           else if (number > max) error = `Summa ${formatMoney(String(max))} so'mdan oshmasin`
           ref.current.setCustomValidity(error)
-     }, [digits, number, max])
+     }, [digits, number, min, max])
 
      const handleChange = (e) => {
           const next = parseMoney(e.target.value)

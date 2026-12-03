@@ -7,7 +7,8 @@ import {
      DialogInput, DialogPrice, DialogSelect, DialogSubmit, Empty, Figure, Figures, LegendItem,
      List, ListItem, PageHead, PageTitle, Panel, PanelTitle, Pill, Result,
 } from "./style"
-import { PRICES } from "../../../utils/gym"
+import { usePlans } from "../../../utils/plans"
+import { DiscountNote } from "../../PlansGate"
 import { colors, layout } from "../../../utils/theme"
 import { NotificationData } from "../../../context/notifications"
 import { MessageData } from "../../../context/messages"
@@ -52,8 +53,6 @@ const shortMoney = (value) => {
 
 const money = (value) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ")
 
-// "250 000" -> 250000 (gym.js dagi narxlar matn ko'rinishida)
-const toNumber = (text) => Number(String(text).replace(/\D/g, ""))
 
 /* ------------------------------ Modal ------------------------------ */
 // Brauzerning o'z <dialog> elementi: ochilganda fokus ichida qoladi, Escape bilan yopiladi.
@@ -132,33 +131,34 @@ const CredentialsModal = ({ info, onClose }) => (
 )
 
 const SellModal = ({ onClose, onSave }) => {
-     const [planId, setPlanId] = useState((PRICES.find((p) => p.featured) ?? PRICES[0]).id)
-     const plan = PRICES.find((p) => p.id === planId)
-     const price = toNumber(plan.price)
+     // Abonementlar serverdan keladi (faqat faollari, chegirma bilan). Narxni baribir server o'zi hisoblaydi.
+     const plans = usePlans()
+     const [pickedId, setPickedId] = useState(null)
+     const plan = plans.plans.find((p) => p.id === pickedId) ?? plans.plans.find((p) => p.featured) ?? plans.plans[0]
+     const price = plan?.priceNumber ?? 0
 
      return <Modal title="Abonement sotish" onClose={onClose}>
           <DialogForm onSubmit={(e) => {
                // TODO: backendga yuborish (abonement yaratish va tushumga yozish) shu yerda.
-               onSave({ ...readForm(e), price })
+               onSave({ ...readForm(e), price, plan_name: plan.name })
                closeDialog(e)
           }}>
-               <DialogField>
-                    <label htmlFor="sell-code">Mijoz kodi</label>
-                    <DialogInput id="sell-code" name="code" type="text" autoComplete="off" data-autofocus required />
-               </DialogField>
+               {/* "Mijoz kodi" maydoni o'zgarishsiz qoladi, uni tegmang */}
                <DialogField>
                     <label htmlFor="sell-plan">Abonement turi</label>
-                    <DialogSelect id="sell-plan" name="plan_id" value={planId} onChange={(e) => setPlanId(e.target.value)}>
-                         {PRICES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                    <DialogSelect id="sell-plan" name="plan_id" value={plan?.id ?? ""} disabled={!plan} onChange={(e) => setPickedId(e.target.value)}>
+                         {plans.plans.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                     </DialogSelect>
+                    {!plan && <small role="status">{plans.loading ? "Abonementlar yuklanmoqda..." : "Abonementlarni yuklab bo'lmadi yoki hali yaratilmagan."}</small>}
                </DialogField>
                <DialogPrice aria-live="polite">
                     <span>Narxi</span>
                     <strong>{money(price)} so'm</strong>
                </DialogPrice>
+               {plan && <DiscountNote plan={plan} />}
                <DialogActions>
                     <DialogCancel type="button" onClick={closeDialog}>Bekor qilish</DialogCancel>
-                    <DialogSubmit type="submit">Abonementni sotish</DialogSubmit>
+                    <DialogSubmit type="submit" disabled={!plan}>Abonementni sotish</DialogSubmit>
                </DialogActions>
           </DialogForm>
      </Modal>
@@ -445,7 +445,7 @@ const Dashboard = ({ user: userProp, data, onCheckIn, checkInResult, onAction })
                if (sell) {
                     send(message("SUBSCRIPTION_SOLD", {
                          client: result?.client ?? { code: values.code },
-                         plan: PRICES.find((p) => p.id === values.plan_id)?.name,
+                        plan: values.plan_name,
                          price: values.price,
                          visitTotal: result?.visitTotal,
                          endDate: result?.endDate,

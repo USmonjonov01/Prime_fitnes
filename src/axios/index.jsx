@@ -1,4 +1,5 @@
 import axios from "axios"
+import { getInitData, isMiniApp } from "../utils/telegram"
 
 // Backend (Express + Prisma + Neon). Manzil .env dagi VITE_API_URL dan olinadi.
 // Access token faqat xotirada turadi (localStorage da emas): XSS bo'lsa ham uzoq muddatli kalit o'g'irlanmaydi.
@@ -23,15 +24,20 @@ api.interceptors.request.use((config) => {
 
 // Bir vaqtda bir nechta so'rov 401 olsa, refresh faqat bir marta chaqiriladi
 let refreshing = null
+// Mini ilovada (Telegram brauzeri uchinchi tomon cookie larini bloklashi mumkin) sessiya Telegram imzosi bilan yangilanadi.
+// Telegram akkaunt bog'lanmagan bo'lsa (parol bilan kirilgan) odatdagi cookie yo'liga qaytiladi.
+const viaCookie = () => axios.post(`${baseURL}/auth/refresh`, null, { withCredentials: true, timeout: 20000 })
+const viaTelegram = () => axios.post(`${baseURL}/auth/telegram`, { init_data: getInitData() }, { timeout: 20000 })
+
 export const refreshSession = () => {
-     refreshing ??= axios.post(`${baseURL}/auth/refresh`, null, { withCredentials: true, timeout: 20000 })
+     refreshing ??= (isMiniApp() ? viaTelegram().catch(() => viaCookie()) : viaCookie())
           .then(({ data }) => { accessToken = data.access_token; return data })
           .catch((error) => { accessToken = null; throw error })
           .finally(() => { refreshing = null })
      return refreshing
 }
 
-const AUTH_URL = /^\/auth\/(login|refresh)/
+const AUTH_URL = /^\/auth\/(login|refresh|telegram)/
 
 api.interceptors.response.use(
      (response) => response,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import jsQR from "jsqr"
-import { Aim, Frame, Problem, Scanner, State } from "./style"
+import { Aim, Frame, NativeButton, Problem, Scanner, State } from "./style"
+import { getTelegram, isMobileTelegram } from "../../utils/telegram"
 
 /* ------------------------------------------------------------------------------------------
    KAMERA ORQALI QR SKANERLASH (admin va xodim uchun). Telefon yoki noutbuk kamerasi, qo'shimcha qurilma shart emas.
@@ -27,7 +28,7 @@ const problemText = (err) => {
      return "Kamerani ochib bo'lmadi. Kodni qo'lda yozing."
 }
 
-const QrScanner = ({ onScan, paused = false }) => {
+const CameraScanner = ({ onScan, paused = false }) => {
      const videoRef = useRef(null)
      const canvasRef = useRef(null)
      const pausedRef = useRef(paused)
@@ -123,5 +124,42 @@ const QrScanner = ({ onScan, paused = false }) => {
           <canvas ref={canvasRef} hidden />
      </Scanner>
 }
+
+/* Telegram mini ilovada (telefonda) Telegramning o'z skaneri ishlatiladi: brauzer kamerasiga ruxsat so'rash va
+   Telegram oynasidagi cheklovlar yo'q, kamera Telegram'ga allaqachon ruxsat berilgan. Skaner ochilgach bitta QR o'qiydi va
+   yopiladi: natija sahifada ko'rinadi, keyingi mijoz uchun tugma bilan qayta ochiladi. */
+const NativeScanner = ({ onScan, paused = false }) => {
+     const [open, setOpen] = useState(true) // ochilganda skaner darhol ochiladi
+     const onScanRef = useRef(onScan)
+     useEffect(() => { onScanRef.current = onScan })
+
+     const show = () => {
+          const tg = getTelegram()
+          tg.showScanQrPopup({ text: "Mijozning QR kodini ramkaga to'g'rilang" }, (text) => {
+               setOpen(false)
+               tg.HapticFeedback?.notificationOccurred?.("success")
+               onScanRef.current?.(text)
+               return true // true: skaner oynasi yopiladi
+          })
+     }
+
+     useEffect(() => {
+          const tg = getTelegram()
+          const closed = () => setOpen(false)
+          tg.onEvent("scanQrPopupClosed", closed)
+          show() // "Kamera bilan skanerlash" bosilgan zahoti ochiladi
+          return () => { tg.offEvent("scanQrPopupClosed", closed); tg.closeScanQrPopup?.() }
+     }, [])
+
+     return <Scanner>
+          <NativeButton type="button" disabled={paused || open} onClick={() => { setOpen(true); show() }}>
+               {open ? "Skaner ochiq..." : "Keyingi mijozni skanerlash"}
+          </NativeButton>
+     </Scanner>
+}
+
+const hasNativeScanner = () => isMobileTelegram() && typeof getTelegram()?.showScanQrPopup === "function" && getTelegram().isVersionAtLeast?.("6.4") !== false
+
+const QrScanner = (props) => (hasNativeScanner() ? <NativeScanner {...props} /> : <CameraScanner {...props} />)
 
 export default QrScanner

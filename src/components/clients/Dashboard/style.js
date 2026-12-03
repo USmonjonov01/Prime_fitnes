@@ -201,3 +201,44 @@ export const StatePill = styled.span`
      background: ${colors.night};
      color: ${({ $tone }) => ($tone === "ok" ? colors.ok : $tone === "warn" ? colors.warn : colors.danger)};
 `
+
+// Raqam tasdiqlanmagan: ogohlantirish, hech narsa bloklanmaydi
+export const VerifyNote = styled.aside`
+     display: flex;
+     flex-wrap: wrap;
+     align-items: center;
+     justify-content: space-between;
+     gap: 0.75rem 1rem;
+     padding: 1rem 1.25rem;
+     border: 1px solid ${colors.warn};
+     border-radius: ${layout.radius};
+     background: rgba(255, 184, 76, 0.08);
+
+     p {
+          flex: 1 1 16rem;
+          color: ${colors.floor};
+          font-size: 0.9375rem;
+     }
+
+     strong {
+          display: block;
+          margin-bottom: 0.15rem;
+     }
+
+     a {
+          display: inline-grid;
+          place-items: center;
+          min-height: 2.75rem;
+          padding: 0 1.1rem;
+          border-radius: ${layout.radius};
+          background: ${colors.electric};
+          color: #fff;
+          font-weight: 800;
+          text-decoration: none;
+     }
+
+     a:focus-visible {
+          outline: 3px solid ${colors.neon};
+          outline-offset: 2px;
+     }
+`

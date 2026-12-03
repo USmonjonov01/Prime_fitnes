@@ -1,10 +1,11 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
      Cases,BackLink, Contact, Field, Form, Grid, Info, InfoLead, InfoTitle, Input, Notice, Page, Steps, Submit, Title,
 } from "./style"
 import { INSTAGRAM, PHONE, PHONE_VIEW } from "../../utils/gym"
 import api, { apiMessage, setAccessToken } from "../../axios"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
+import { getInitData, isMiniApp } from "../../utils/telegram"
 import { homeOf } from "../../utils/sidebar"
 import { saveUser } from "../../utils/session"
 import { NotificationData } from "../../context/notifications"
@@ -47,7 +48,10 @@ const Login = () => {
      // Kirgan foydalanuvchi o'z tomonining contextiga yoziladi (admin yoki mijoz)
      const [, adminDispatch] = AdminData()
      const [, clientDispatch] = ClientData()
-     const [pending, setPending] = useState(false) // vaqtinchalik parol bilan kirdi: yangi parol kutilmoqda
+     const location = useLocation()
+     const miniApp = isMiniApp()
+     const [pending, setPending] = useState(Boolean(location.state?.mustChange)) // vaqtinchalik parol bilan kirdi: yangi parol kutilmoqda
+     const [autoLogin, setAutoLogin] = useState(miniApp && !location.state?.mustChange) // mini ilovada Telegram orqali jimgina kirilmoqda
      const [checking, setChecking] = useState(false) // login va parol tekshirilmoqda (tugmada "Kirilmoqda...")
      const [error, setError] = useState("")
      const navigate = useNavigate()
@@ -63,6 +67,26 @@ const Login = () => {
           navigate(homeOf(user.role), { replace: true })
      }
 
+     // Mini ilovada: Telegram imzosi bilan parolsiz kirish. Akkaunt bog'lanmagan bo'lsa oddiy forma ochiladi.
+     useEffect(() => {
+          if (!autoLogin) return undefined
+          let alive = true
+          api.post("/auth/telegram", { init_data: getInitData() })
+               .then(({ data }) => {
+                    if (!alive) return
+                    setAccessToken(data.access_token)
+                    if (data.user.must_change_password) { setPending(true); setAutoLogin(false) } else finish(data.user)
+               })
+               .catch((err) => {
+                    if (!alive) return
+                    const code = err?.response?.data?.error?.code
+                    // "Bog'lanmagan" kutilgan holat: xato emas, shunchaki parol bilan kirish taklif qilinadi
+                    setError(code === "TELEGRAM_NOT_LINKED" || code === "TELEGRAM_INVALID" ? apiMessage(err, "") : "")
+                    setAutoLogin(false)
+               })
+          return () => { alive = false }
+     }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+
      async function handleLogin(e) {
           e.preventDefault()
           if (checking) return
@@ -73,6 +97,8 @@ const Login = () => {
                const { data } = await api.post("/auth/login", {
                     login: loginRef.current.value.trim(),
                     password: passwordRef.current.value.trim(),
+                    // Mini ilovada parol bilan kirilsa, Telegram akkaunt shu hisobga bog'lanadi: keyingi safar parolsiz kiriladi
+                    ...(miniApp ? { init_data: getInitData() } : {}),
                })
                setAccessToken(data.access_token)
                if (data.user.must_change_password) setPending(true)
@@ -118,7 +144,10 @@ const Login = () => {
      return <Page>
           <Grid>
                <section aria-labelledby="login-title">
-                    {pending ? <>
+                    {autoLogin ? <>
+                         <Title id="login-title">Kirish</Title>
+                         <Notice role="status">Telegram orqali kirilmoqda...</Notice>
+                    </> : pending ? <>
                          <Title id="login-title">Yangi parol</Title>
                          <Form onSubmit={handleNewPassword}>
                               <Notice>Administrator bergan parol vaqtinchalik. O'zingiz eslab qoladigan yangi parol yarating.</Notice>

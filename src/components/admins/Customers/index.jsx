@@ -3,15 +3,17 @@ import { useOutletContext } from "react-router-dom"
 import {
      ActionButton, ConfirmText, Count, DangerButton, DetailBody, DetailList, Dialog, DialogActions, DialogCancel, DialogClose,
      DialogField, DialogForm, DialogHead, DialogInput, DialogSubmit, Empty, Figure, Figures, FilterButton, Filters, Hidden,
-     LoadMore, Muted, PageHead, PageTitle, Panel, PanelTitle, RowButton, RowMain, RowPlan, RowStatus, Rows, SearchField,
+     LoadMore, Muted, Unverified, PageHead, PageTitle, Panel, PanelTitle, RowButton, RowMain, RowPlan, RowStatus, Rows, SearchField,
      SearchInput, Sheet, SheetItem, Status, SubTitle, Toolbar,
 } from "./style"
-import { PRICES } from "../../../utils/gym"
+import { usePlans } from "../../../utils/plans"
 import { NotificationData } from "../../../context/notifications"
 import { MessageData } from "../../../context/messages"
 import { message } from "../../../context/messages/reducer"
 import api from "../../../axios"
 import { PhoneInput } from "../../FormattedInput"
+import { phoneView } from "../../../utils/format"
+import PhoneVerify from "../../PhoneVerify"
 
 const ICONS = {
      plus: "M12 5v14M5 12h14",
@@ -36,7 +38,8 @@ const digitsOf = (value) => String(value ?? "").replace(/\D/g, "")
 const money = (value) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ")
 const pad = (n) => String(n).padStart(2, "0")
 const timeOf = (iso) => `${pad(new Date(iso).getHours())}:${pad(new Date(iso).getMinutes())}`
-const planName = (id) => PRICES.find((p) => p.id === id)?.name ?? "Abonement"
+// Abonement nomlari serverdan keladi ({ id: nom }); arxivdagi abonement ham shu ro'yxatda bor
+const planName = (id, names) => names[id] ?? "Abonement"
 
 // "2026-12-30" -> "30-dekabr, 2026". Sana noto'g'ri bo'lsa null
 const formatDate = (value) => {
@@ -72,7 +75,7 @@ const CUSTOMER_STATUS = { blocked: "Bloklangan", inactive: "Nofaol", frozen: "Mu
 /* ------------------------------ Mijoz qatori ------------------------------ */
 
 // Bitta mijoz bo'yicha hamma narsa yig'iladi. Guruhlar: blocked | expiring | active | ended | none
-const summarize = ({ customer, abonements, visits, visitsTotal, lastVisitAt }, now = new Date()) => {
+const summarize = ({ customer, abonements, visits, visitsTotal, lastVisitAt }, now = new Date(), names = {}) => {
      const active = abonements
           .filter((a) => stateOf(a, now) === "active")
           .sort((a, b) => new Date(a.end_date) - new Date(b.end_date))[0]
@@ -92,8 +95,8 @@ const summarize = ({ customer, abonements, visits, visitsTotal, lastVisitAt }, n
      }[group]
 
      let plan = "Abonement sotilmagan"
-     if (current && active) plan = `${planName(current.plan_id)}: ${daysLeftOf(current, now)} kun, ${visitsLeftOf(current)} tashrif qoldi`
-     else if (current) plan = `${planName(current.plan_id)}${formatDate(current.end_date) ? `, ${formatDate(current.end_date)} gacha edi` : ""}`
+     if (current && active) plan = `${planName(current.plan_id, names)}: ${daysLeftOf(current, now)} kun, ${visitsLeftOf(current)} tashrif qoldi`
+     else if (current) plan = `${planName(current.plan_id, names)}${formatDate(current.end_date) ? `, ${formatDate(current.end_date)} gacha edi` : ""}`
 
      return { customer, abonements, visits, visitsTotal, group, status, plan, lastVisit: lastVisitAt }
 }
@@ -209,8 +212,9 @@ const CredentialsModal = ({ info, onClose }) => (
 )
 
 // Mijoz tafsiloti: ma'lumotlari, abonementlari, oxirgi tashriflari va bloklash. Narx faqat egaga ko'rinadi.
-const DetailModal = ({ row, isOwner, onClose, onChangeStatus, onResetPassword }) => {
+const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPassword, onVerified, onUnlink }) => {
      const [confirming, setConfirming] = useState(false)
+     const [confirmingUnlink, setConfirmingUnlink] = useState(false)
      const { customer, abonements, visits, visitsTotal, status, lastVisit } = row
      const isActive = customer.status === "active"
 
@@ -218,12 +222,14 @@ const DetailModal = ({ row, isOwner, onClose, onChangeStatus, onResetPassword })
           <DetailBody>
                <DetailList>
                     <div><dt>Kod</dt><dd>{customer.code}</dd></div>
-                    <div><dt>Telefon</dt><dd>{customer.phone_number}</dd></div>
+                    <div><dt>Telefon</dt><dd>{phoneView(customer.phone_number)}</dd></div>
                     <div><dt>Qo'shilgan</dt><dd>{formatDate(customer.created_at) ?? "Noma'lum"}</dd></div>
                     <div><dt>Holat</dt><dd><Status $tone={status.tone}>{status.label}</Status></dd></div>
                     <div><dt>Jami tashrif</dt><dd>{visitsTotal}</dd></div>
                     <div><dt>Oxirgi tashrif</dt><dd>{agoText(lastVisit)}</dd></div>
                </DetailList>
+
+               <PhoneVerify customer={customer} onVerified={() => onVerified(customer.id)} />
 
                <section aria-labelledby="detail-abonements">
                     <SubTitle id="detail-abonements">Abonementlar</SubTitle>
@@ -232,7 +238,7 @@ const DetailModal = ({ row, isOwner, onClose, onChangeStatus, onResetPassword })
                          {[...abonements].sort(byDateDesc("created_at")).map((a) => (
                               <SheetItem key={a.id}>
                                    <div>
-                                        <strong>{planName(a.plan_id)}</strong>
+                                        <strong>{planName(a.plan_id, names)}</strong>
                                         <span>{formatDate(a.start_date) ?? "?"} dan {formatDate(a.end_date) ?? "?"} gacha</span>
                                         <span>Tashrif: {a.visit_used} / {a.visit_total}{isOwner && Number.isFinite(Number(a.price)) ? `, ${money(Number(a.price))} so'm` : ""}</span>
                                    </div>
@@ -256,7 +262,13 @@ const DetailModal = ({ row, isOwner, onClose, onChangeStatus, onResetPassword })
                </section>
 
                <DialogActions>
-                    {confirming
+                    {confirmingUnlink
+                         ? <>
+                              <ConfirmText>Telegram bog'lanishi va «raqam tasdiqlangan» belgisi olib tashlanadi. Mijoz botda qayta tasdiqlashi mumkin. Davom etamizmi?</ConfirmText>
+                              <DialogCancel type="button" onClick={() => setConfirmingUnlink(false)}>Yo'q</DialogCancel>
+                              <DangerButton type="button" onClick={(e) => { onUnlink(row); closeDialog(e) }}>Ha, uzish</DangerButton>
+                         </>
+                         : confirming
                          ? <>
                               <ConfirmText>Mijoz zalga kira olmaydi. Bloklaysizmi?</ConfirmText>
                               <DialogCancel type="button" onClick={() => setConfirming(false)}>Yo'q</DialogCancel>
@@ -265,6 +277,7 @@ const DetailModal = ({ row, isOwner, onClose, onChangeStatus, onResetPassword })
                          : <>
                               <DialogCancel type="button" onClick={closeDialog}>Yopish</DialogCancel>
                               <DialogCancel type="button" onClick={() => onResetPassword(row)}>Parolni tiklash</DialogCancel>
+                              {customer.telegram_linked && <DialogCancel type="button" onClick={() => setConfirmingUnlink(true)}>Telegramni uzish</DialogCancel>}
                               {isActive
                                    ? <DangerButton type="button" onClick={() => setConfirming(true)}>Bloklash</DangerButton>
                                    : <DialogSubmit type="button" onClick={(e) => { onChangeStatus(row, "active"); closeDialog(e) }}>Faollashtirish</DialogSubmit>}
@@ -309,7 +322,10 @@ const Customers = () => {
           reload()
      }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
-     const rows = useMemo(() => (raw ?? []).map((item) => summarize(item)), [raw])
+     // Abonement nomlari: arxivdagilar ham kerak (eski sotuvlar nomi yo'qolmasin)
+     const plans = usePlans("all")
+     const names = useMemo(() => Object.fromEntries(plans.plans.map((p) => [p.id, p.name])), [plans.plans])
+     const rows = useMemo(() => (raw ?? []).map((item) => summarize(item, undefined, names)), [raw, names])
 
      const counts = useMemo(
           () => Object.fromEntries(FILTERS.map(({ id }) => [id, rows.filter((r) => matches(id, r)).length])),
@@ -360,6 +376,25 @@ const Customers = () => {
                send(message("CUSTOMER_STATUS_CHANGED", { client: { id: customer.id, full_name: customer.full_name, code: customer.code }, from, to }))
           } catch (error) {
                notify({ type: "PUT_error", payload: { entity, error } })
+          }
+     }
+
+     // Mijoz botda raqamini tasdiqladi: ro'yxatdagi belgi qayta yuklamasdan yangilanadi
+     const handleVerified = (id) => setRaw((prev) => prev.map((item) => (
+          item.customer.id === id ? { ...item, customer: { ...item.customer, phone_verified: true, telegram_linked: true } } : item
+     )))
+
+     const handleUnlink = async ({ customer }) => {
+          const entity = "Telegram bog'lanishi"
+          notify({ type: "DELETE_pending", payload: { entity } })
+          try {
+               await api.post(`/customers/${customer.id}/telegram/unlink`)
+               setRaw((prev) => prev.map((item) => (
+                    item.customer.id === customer.id ? { ...item, customer: { ...item.customer, phone_verified: false, telegram_linked: false } } : item
+               )))
+               notify({ type: "DELETE_success", payload: { entity } })
+          } catch (error) {
+               notify({ type: "DELETE_error", payload: { entity, error } })
           }
      }
 
@@ -437,7 +472,8 @@ const Customers = () => {
                               <RowButton type="button" onClick={() => setSelectedId(row.customer.id)}>
                                    <RowMain>
                                         <strong>{row.customer.full_name}</strong>
-                                        <small>Kod {row.customer.code} · {row.customer.phone_number}</small>
+                                        <small>Kod {row.customer.code} · {phoneView(row.customer.phone_number)}</small>
+                                        {!row.customer.phone_verified && <Unverified>⚠ Raqam tasdiqlanmagan</Unverified>}
                                    </RowMain>
                                    <RowPlan>
                                         <span>{row.plan}</span>
@@ -457,7 +493,7 @@ const Customers = () => {
           </Panel>
 
           {adding && <AddCustomerModal onClose={() => setAdding(false)} onSave={handleAdd} />}
-          {selected && <DetailModal key={selected.customer.id} row={selected} isOwner={isOwner} onClose={() => setSelectedId(null)} onChangeStatus={handleStatus} onResetPassword={handleReset} />}
+          {selected && <DetailModal key={selected.customer.id} row={selected} names={names} isOwner={isOwner} onClose={() => setSelectedId(null)} onChangeStatus={handleStatus} onResetPassword={handleReset} onVerified={handleVerified} onUnlink={handleUnlink} />}
           {credentials && <CredentialsModal info={credentials} onClose={() => setCredentials(null)} />}
      </>
 }

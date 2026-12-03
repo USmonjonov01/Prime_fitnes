@@ -68,6 +68,19 @@ export const CodeInput = styled.input`
      }
 `
 
+export const QrBox = styled.div`
+     width: 8.5rem;
+     padding: 0.5rem;
+     border-radius: ${layout.radius};
+     background: #fff;
+
+     svg {
+          display: block;
+          width: 100%;
+          height: auto;
+     }
+`
+
 export const Primary = styled.button`
      min-height: 3rem;
      padding: 0 1.25rem;
@@ -77,6 +90,12 @@ export const Primary = styled.button`
      color: #fff;
      font-weight: 800;
      cursor: pointer;
+
+     &[href] {
+          display: inline-grid;
+          place-items: center;
+          text-decoration: none;
+     }
 
      &:hover:not(:disabled) {
           background: ${colors.electricHover};
@@ -135,4 +154,4 @@ export const Badge = styled.span`
      font-size: 0.8125rem;
      font-weight: 700;
      white-space: nowrap;
-`
+`

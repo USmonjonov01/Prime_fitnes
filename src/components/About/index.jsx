@@ -11,8 +11,10 @@ import {
 } from "./style"
 import {
      ADDRESS, AMENITIES, COORDS, DEMO, EQUIPMENT, HOURS, INSTAGRAM, OPENED_YEAR, PHONE, PHONE_VIEW,
-     PRICES, REVIEWS, STORY, TRAINER_COUNT, TRAINERS,
+     REVIEWS, STORY, TRAINER_COUNT, TRAINERS,
 } from "../../utils/gym"
+import { usePlans } from "../../utils/plans"
+import PlansGate, { DiscountNote } from "../PlansGate"
 
 // Zalning umumiy ko'rinishi rasmi: rasmni src/assets/gym/ papkasiga tashlab, shu yerda import qiling:
 //   import hall from "../../assets/gym/hall-wide.jpg"
@@ -120,6 +122,9 @@ const Reviews = () => {
 
 const About = () => {
      const active = useActiveSection()
+     const plans = usePlans()
+     // Eng arzon abonement narxi (chegirma bilan). Yuklanmaguncha yoki xato bo'lsa to'qib yozmaymiz
+     const cheapest = plans.status === "ready" ? [...plans.plans].sort((a, b) => a.priceNumber - b.priceNumber)[0] : null
 
      return <main>
           <PageHero>
@@ -141,8 +146,8 @@ const About = () => {
                               <dt>murabbiy</dt>
                          </Stat>
                          <Stat>
-                              <dd>{PRICES[0].price}</dd>
-                              <dt>so'mdan, bir kunlik</dt>
+                              <dd>{cheapest ? cheapest.price : "—"}</dd>
+                              <dt>{cheapest ? `so'mdan, ${cheapest.name.toLowerCase()}` : "boshlang'ich narx"}</dt>
                          </Stat>
                     </Stats>
                </HeroGrid>
@@ -219,14 +224,16 @@ const About = () => {
 
                          <div>
                               <SubTitle>Abonementga nimalar kiradi</SubTitle>
-                              <Facts>
-                                   {PRICES.map(({ id, name, price, includes }) => (
-                                        <Fact key={id} $plain>
-                                             <dt>{name}<br />{price ? `${price} so'm` : "narxi aniqlanmoqda"}</dt>
-                                             <dd>{includes.map((item) => <span key={item}>{item}</span>)}</dd>
-                                        </Fact>
-                                   ))}
-                              </Facts>
+                              <PlansGate plans={plans}>
+                                   {(list) => <Facts>
+                                        {list.map((plan) => (
+                                             <Fact key={plan.id} $plain>
+                                                  <dt>{plan.name}<br />{plan.price} so'm<DiscountNote plan={plan} /></dt>
+                                                  <dd>{plan.includes.map((item) => <span key={item}>{item}</span>)}</dd>
+                                             </Fact>
+                                        ))}
+                                   </Facts>}
+                              </PlansGate>
                          </div>
                     </ConditionsGrid>
                </Wrap>
