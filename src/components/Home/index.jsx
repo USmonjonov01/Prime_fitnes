@@ -1,7 +1,7 @@
 import { useId, useState } from "react"
 import {
-     Actions, Amount, Beam, ContactSection, Currency, Details, Gallery, GhostButton, Hero, HeroInner,
-     Includes, Intro, Lead, PhoneLink, Photo, PricingSection, PrimaryButton, Row, Rows, Section,
+     Actions, Amount, Beam, ContactGrid, ContactSection, Currency, Details, Gallery, GhostButton, Hero, HeroInner,
+     Includes, InstaShot, Intro, Lead, PhoneLink, Photo, PricingSection, PrimaryButton, Row, Rows, Section,
      SectionTitle, Split, Ticket, TicketBottom, TicketMore, TicketMoreInner, TicketToggle, TicketTop,
      Tickets, Title, Wash, Wrap,
 } from "./style"
@@ -9,17 +9,14 @@ import HeroBackground from "./HeroBackground"
 import { ADDRESS, EQUIPMENT, INSTAGRAM, PHONE, PHONE_VIEW } from "../../utils/gym"
 import { usePlans } from "../../utils/plans"
 import PlansGate, { DiscountNote } from "../PlansGate"
+import { IMAGES } from "../../utils/images"
 
-// Zal rasmlarini qo'yish: rasmni src/assets/gym/ papkasiga tashlang, keyin shu yerda import qiling:
-//   import hall1 from "../../assets/gym/hall-1.jpg"
-// va GALLERY dagi `src: null` o'rniga `src: hall1` yozing. Rasm kesilib to'ldiriladi (cover),
-// shuning uchun o'lchami muhim emas, lekin yengil bo'lsin (har biri ~300 KB gacha, .webp yoki .jpg).
-// import hall1 from "../../assets/gym/hall-1.jpg"
-
+// Zal galereyasi: birinchi rasm katta (ikki qator egallaydi), qolgan ikkitasi o'ngda.
+// Rasm kesilib to'ldiriladi (cover). Katta rasm uchun asl o'lchami kamida 1600 px bo'lgani yaxshi.
 const GALLERY = [
-     { src: null, alt: "Zalning umumiy ko'rinishi", label: "Zalning umumiy ko'rinishi (rasm joyi)" },
-     { src: null, alt: "Zal jihozlari", label: "Jihozlar (rasm joyi)" },
-     { src: null, alt: "Mashq qilayotganlar", label: "Zal muhiti (rasm joyi)" },
+     { src: IMAGES.hallLed, alt: "Ko'k nur ostidagi zalning umumiy ko'rinishi" },
+     { src: IMAGES.plateMachine, alt: "Disk bilan ishlaydigan trenajyor va skameyka" },
+     { src: IMAGES.treadmills, alt: "Yugurish yo'lakchalari" },
 ]
 
 const PriceTicket = ({ name, note, price, featured, includes, ...plan }) => {
@@ -100,10 +97,8 @@ const Home = () => {
                     </Split>
 
                     <Gallery>
-                         {GALLERY.map(({ src, alt, label }) => (
-                              src
-                                   ? <Photo key={alt}><img src={src} alt={alt} loading="lazy" /></Photo>
-                                   : <Photo key={alt} $empty role="img" aria-label={alt}><span>{label}</span></Photo>
+                         {GALLERY.map(({ src, alt }) => (
+                              <Photo key={alt}><img src={src} alt={alt} loading="lazy" /></Photo>
                          ))}
                     </Gallery>
                </Wrap>
@@ -122,21 +117,34 @@ const Home = () => {
 
           <ContactSection id="aloqa">
                <Wrap>
-                    <SectionTitle>Bizga qo'ng'iroq qiling</SectionTitle>
-                    <PhoneLink href={`tel:${PHONE}`}>{PHONE_VIEW}</PhoneLink>
+                    <ContactGrid>
+                         <div>
+                              <SectionTitle>Bizga qo'ng'iroq qiling</SectionTitle>
+                              <PhoneLink href={`tel:${PHONE}`}>{PHONE_VIEW}</PhoneLink>
 
-                    <Details>
-                         <div>
-                              <h3>Manzil</h3>
-                              {ADDRESS.map((line) => <p key={line}>{line}</p>)}
+                              <Details>
+                                   <div>
+                                        <h3>Manzil</h3>
+                                        {ADDRESS.map((line) => <p key={line}>{line}</p>)}
+                                   </div>
+                                   <div>
+                                        <h3>Instagram</h3>
+                                        <a href={`https://www.instagram.com/${INSTAGRAM}/`} target="_blank" rel="noreferrer">
+                                             @{INSTAGRAM}
+                                        </a>
+                                   </div>
+                              </Details>
                          </div>
-                         <div>
-                              <h3>Instagram</h3>
-                              <a href={`https://www.instagram.com/${INSTAGRAM}/`} target="_blank" rel="noreferrer">
-                                   @{INSTAGRAM}
-                              </a>
-                         </div>
-                    </Details>
+
+                         <InstaShot
+                              href={`https://www.instagram.com/${INSTAGRAM}/`}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`Instagramda @${INSTAGRAM} sahifasini ochish`}
+                         >
+                              <img src={IMAGES.instagramMirror} alt="Zaldagi oynada Prime Fit Instagram sahifasi" loading="lazy" />
+                         </InstaShot>
+                    </ContactGrid>
                </Wrap>
           </ContactSection>
      </main>

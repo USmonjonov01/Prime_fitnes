@@ -1,12 +1,12 @@
 import { useId, useState } from "react"
 import { Link } from "react-router-dom"
 import {
-     Actions, ContactSection, GhostButton, Lead, PhoneLink, PrimaryButton, SectionTitle, Wrap,
+     Actions, ContactSection, GhostButton, Lead, PhoneLink, PhotoGrid, PrimaryButton, SectionTitle, Shot, Wrap,
 } from "../Home/style"
 import {
      AltBlock, Block, Faq, FaqAnswer,
      FaqItem, FaqQuestion, Head, HeroInner, HeroLinks, PageHero, PageTitle, Plan, PlanHead, PlanPrice,
-     PlanRow, PlanRows, Plans, Zone, Zones,
+     PlanRow, PlanRows, Plans, Zone, ZonePhoto, Zones,
 } from "./style"
 import { BenchIcon, DumbbellIcon, RackIcon } from "./icons"
 import {
@@ -15,11 +15,24 @@ import {
 import { usePlans } from "../../utils/plans"
 import PlansGate, { DiscountNote } from "../PlansGate"
 import Compare from "../Compare"
+import { IMAGES } from "../../utils/images"
 
 const ICONS = [DumbbellIcon, RackIcon, BenchIcon]
+// EQUIPMENT tartibi bilan bir xil: ganteller, stoykalar, skameykalar va trenajyorlar
+const ZONE_PHOTOS = [
+     { src: IMAGES.dumbbells, alt: "Ko'zgu oldidagi gantellar qatori" },
+     { src: IMAGES.pullupRack, alt: "Tortilish va brusya mashqlari uchun stoyka" },
+     { src: IMAGES.benches, alt: "Zaldagi skameykalar" },
+]
+// Jihozlar bo'limi tagidagi rasmlar qatori
+const MACHINE_PHOTOS = [
+     { src: IMAGES.benchCable, alt: "Skameyka va blokli trenajyor", caption: "Skameyka va blokli trenajyor" },
+     { src: IMAGES.latPulldown, alt: "Yuqori blok trenajyori va gantellar", caption: "Yuqori blok va gantellar" },
+     { src: IMAGES.cableStation, alt: "Blokli trenajyor, zalning keng ko'rinishi", caption: "Blokli trenajyorlar" },
+]
 const CONFIRMED_EXTRAS = EXTRA_SERVICES.filter(({ confirmed }) => confirmed)
 const ZONES = [
-     ...EQUIPMENT.map((item, i) => ({ ...item, Icon: ICONS[i] ?? DumbbellIcon })),
+     ...EQUIPMENT.map((item, i) => ({ ...item, Icon: ICONS[i] ?? DumbbellIcon, photo: ZONE_PHOTOS[i] })),
      ...CONFIRMED_EXTRAS.map((item) => ({ ...item, Icon: DumbbellIcon })),
 ]
 
@@ -149,14 +162,24 @@ const Services = () => {
                          <SectionTitle>Zalda nima qilish mumkin</SectionTitle>
                     </Head>
                     <Zones>
-                         {ZONES.map(({ title, text, Icon }) => (
-                              <Zone key={title}>
+                         {ZONES.map(({ title, text, Icon, photo }) => (
+                              <Zone key={title} $photo={Boolean(photo)}>
                                    <Icon />
                                    <h3>{title}</h3>
                                    <p>{text}</p>
+                                   {photo && <ZonePhoto><img src={photo.src} alt={photo.alt} loading="lazy" /></ZonePhoto>}
                               </Zone>
                          ))}
                     </Zones>
+
+                    <PhotoGrid>
+                         {MACHINE_PHOTOS.map(({ src, alt, caption }) => (
+                              <Shot key={caption}>
+                                   <figure><img src={src} alt={alt} loading="lazy" /></figure>
+                                   <figcaption>{caption}</figcaption>
+                              </Shot>
+                         ))}
+                    </PhotoGrid>
                </Wrap>
           </AltBlock>
 

@@ -359,6 +359,11 @@ export const Zone = styled.li`
      ${media.tablet} {
           grid-template-columns: auto 1fr 1fr;
           gap: 2.5rem;
+
+          /* rasm bo'lsa to'rtinchi ustun ochiladi */
+          ${({ $photo }) => $photo && css`
+               grid-template-columns: auto 1fr 1fr minmax(0, 15rem);
+          `}
      }
 
      /* piktogramma */
@@ -387,6 +392,27 @@ export const Zone = styled.li`
           ${media.tablet} {
                grid-column: auto;
           }
+     }
+`
+
+/* Zona rasmi: telefonda matn tagida to'liq kenglikda, planshetdan boshlab o'ng ustunda */
+export const ZonePhoto = styled.figure`
+     grid-column: 1 / -1;
+     overflow: hidden;
+     aspect-ratio: 16 / 9;
+     border-radius: ${layout.radius};
+     background: ${colors.deep};
+
+     ${media.tablet} {
+          grid-column: auto;
+          aspect-ratio: 4 / 3;
+     }
+
+     img {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
      }
 `
 

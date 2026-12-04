@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import {
-     Actions, ContactSection, GhostButton, Lead, PhoneLink, PrimaryButton, Row, Rows, SectionTitle, Split, Wrap,
+     Actions, ContactSection, GhostButton, Lead, PhoneLink, PhotoGrid, PrimaryButton, Row, Rows, SectionTitle, Shot,
+     Split, Wrap,
 } from "../Home/style"
 import {
      Address, AltBlock, Block, ConditionsGrid, DemoNote, Dot, Dots, Fact, Facts, HeroGrid, MapButtons, MapFrame,
@@ -15,12 +16,17 @@ import {
 } from "../../utils/gym"
 import { usePlans } from "../../utils/plans"
 import PlansGate, { DiscountNote } from "../PlansGate"
+import { IMAGES } from "../../utils/images"
 
-// Zalning umumiy ko'rinishi rasmi: rasmni src/assets/gym/ papkasiga tashlab, shu yerda import qiling:
-//   import hall from "../../assets/gym/hall-wide.jpg"
-// va PANORAMA dagi `src: null` o'rniga `src: hall` yozing. Rasm kesilib to'ldiriladi (cover).
-// import hall from "../../assets/gym/hall-wide.jpg"
-const PANORAMA = { src: null, alt: "Zalning umumiy ko'rinishi", label: "Zalning umumiy ko'rinishi (rasm joyi)" }
+// "Zal haqida" bo'limidagi keng rasm (21:9 ga kesiladi, shuning uchun markazi bo'sh ko'rinadigan kadr tanlangan).
+const PANORAMA = { src: IMAGES.hallWide, alt: "Zalning umumiy ko'rinishi" }
+
+// "Shart-sharoit" bo'limidagi qulayliklar rasmlari. Yozuvlar rasmda ko'ringan narsani tasvirlaydi.
+const AMENITY_PHOTOS = [
+     { src: IMAGES.lockers, alt: "Kiyinish xonasidagi raqamlangan shkaflar va skameyka", caption: "Raqamlangan shkaflar" },
+     { src: IMAGES.cabins, alt: "Kiyinish xonasidagi kabinalar", caption: "Kiyinish xonasi" },
+     { src: IMAGES.bar, alt: "Bar, ichimlik suvi va muzlatgich", caption: "Bar va ichimlik suvi" },
+]
 
 const SECTIONS = [
      { id: "zal-haqida", label: "Zal haqida" },
@@ -199,9 +205,7 @@ const About = () => {
                          </Facts>
                     </Split>
 
-                    {PANORAMA.src
-                         ? <Panorama><img src={PANORAMA.src} alt={PANORAMA.alt} loading="lazy" /></Panorama>
-                         : <Panorama $empty role="img" aria-label={PANORAMA.alt}><span>{PANORAMA.label}</span></Panorama>}
+                    <Panorama><img src={PANORAMA.src} alt={PANORAMA.alt} loading="lazy" /></Panorama>
                </Wrap>
           </Block>
 
@@ -236,6 +240,16 @@ const About = () => {
                               </PlansGate>
                          </div>
                     </ConditionsGrid>
+
+                    <SubTitle style={{ marginTop: "clamp(2.5rem, 6vw, 4rem)", marginBottom: 0 }}>Kiyinish xonasi va qulayliklar</SubTitle>
+                    <PhotoGrid>
+                         {AMENITY_PHOTOS.map(({ src, alt, caption }) => (
+                              <Shot key={caption}>
+                                   <figure><img src={src} alt={alt} loading="lazy" /></figure>
+                                   <figcaption>{caption}</figcaption>
+                              </Shot>
+                         ))}
+                    </PhotoGrid>
                </Wrap>
           </AltBlock>
 

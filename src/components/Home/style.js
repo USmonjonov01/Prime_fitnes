@@ -442,6 +442,74 @@ export const ContactSection = styled(Section)`
      background: ${gradients.band};
 `
 
+/* Aloqa bandi: chapda matn, o'ngda Instagram oynasi rasmi (vertikal rasm) */
+export const ContactGrid = styled.div`
+     display: grid;
+     gap: 2.5rem;
+
+     ${media.desktop} {
+          grid-template-columns: 1fr auto;
+          gap: 5rem;
+          align-items: center;
+     }
+`
+
+export const InstaShot = styled.a`
+     display: block;
+     width: min(15rem, 62vw);
+     aspect-ratio: 9 / 16;
+     overflow: hidden;
+     border-radius: ${layout.radius};
+     border: 1px solid ${colors.line};
+     background: ${colors.deep};
+
+     img {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+     }
+
+     ${media.desktop} {
+          width: 15.5rem;
+     }
+`
+
+/* Bir qator rasm: har birining tagida qisqa yozuv (About va Services sahifalarida ishlatiladi) */
+export const PhotoGrid = styled.ul`
+     list-style: none;
+     display: grid;
+     gap: 1.25rem;
+     margin-top: clamp(1.5rem, 4vw, 2.5rem);
+
+     ${media.tablet} {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 1.5rem;
+     }
+`
+
+export const Shot = styled.li`
+     figure {
+          overflow: hidden;
+          aspect-ratio: 4 / 3;
+          border-radius: ${layout.radius};
+          background: ${colors.deep};
+     }
+
+     img {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+     }
+
+     figcaption {
+          margin-top: 0.6rem;
+          color: ${colors.steel};
+          font-size: 0.95rem;
+     }
+`
+
 export const PhoneLink = styled.a`
      ${display};
      display: inline-block;
