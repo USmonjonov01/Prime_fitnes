@@ -68,3 +68,15 @@ export const caretAfter = (text, count, from = 0) => {
      }
      return text.length
 }
+
+/* ------------------------------ Sana ------------------------------ */
+
+// Brauzerlarda o'zbek tili ma'lumoti bo'lmasligi mumkin, shuning uchun oy nomlari qo'lda yozilgan
+const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
+
+// "2026-12-08T..." -> "8-dekabr, 2026" (sana bo'lmasa bo'sh matn)
+export const longDate = (value) => {
+     const date = new Date(value)
+     if (Number.isNaN(date.getTime())) return ""
+     return `${date.getDate()}-${MONTHS[date.getMonth()]}, ${date.getFullYear()}`
+}

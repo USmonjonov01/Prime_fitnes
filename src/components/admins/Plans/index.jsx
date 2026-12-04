@@ -292,6 +292,7 @@ const PlanItem = ({ plan, onEdit, onDiscount, onDelete, onRestore }) => (
                     : <>
                          <SmallButton type="button" onClick={() => onRestore(plan)}>Qayta faollashtirish</SmallButton>
                          {plan.soldCount === 0 && <SmallButton type="button" $danger onClick={() => onDelete(plan)}>O'chirish</SmallButton>}
+                         {plan.soldCount > 0 && <Hint>Sotilganligi uchun o'chirib bo'lmaydi: mijozlar tarixi saqlanishi kerak, shuning uchun u arxivga o'tadi.</Hint>}
                     </>}
           </CardActions>
      </PlanCard>
@@ -304,7 +305,7 @@ const OwnerPlans = () => {
      const [flash, setFlash] = useState("")
 
      const list = plans.plans
-     const active = list.filter((p) => p.active)
+     const active = list.filter((p) => p.active)  
      const withDiscount = active.filter((p) => p.discount)
      const archived = list.filter((p) => !p.active)
      const top = [...list].sort((a, b) => b.soldCount - a.soldCount)[0]

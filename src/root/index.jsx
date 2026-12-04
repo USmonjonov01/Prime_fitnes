@@ -84,6 +84,15 @@ const DashboardLayout = () => {
 
      // Chiqishdan keyin /login ga o'tish tugaguncha bir lahza foydalanuvchi yo'q: xato bermasdan bo'sh qoladi
      if (!user || !ready) return null
+     // Sidebar dagi tugma va profil sahifasidagi "Tizimdan chiqish" bir xil ishlaydi
+     const logout = async () => {
+          try { await api.post("/auth/logout") } catch { /* server javob bermasa ham chiqamiz */ }
+          setAccessToken(null)
+          adminDispatch({ type: "LOGOUT" })
+          clientDispatch({ type: "LOGOUT" })
+          localStorage.removeItem("userData")
+          navigate("/login")
+     }
 
      const items = sidebar.filter(i => i.roles.includes(user.role))
      const active = items.find(i => i.path === pathname)
@@ -95,19 +104,12 @@ const DashboardLayout = () => {
                activeId={active?.id}
                isCustomer={bottomNav}
                onSelect={(id) => navigate(items.find(i => i.id === id).path)}
-               onLogout={async () => {
-                    try { await api.post("/auth/logout") } catch { /* server javob bermasa ham chiqamiz */ }
-                    setAccessToken(null)
-                    adminDispatch({ type: "LOGOUT" })
-                    clientDispatch({ type: "LOGOUT" })
-                    localStorage.removeItem("userData")
-                    navigate("/login")
-               }}
+               onLogout={logout}
           />
           <Main>
                <Content $narrow={bottomNav}>
                     <Suspense fallback={null}>
-                         <Outlet context={{ user, data: side?.data, checkInResult: side?.checkInResult }} />
+                         <Outlet context={{ user, data: side?.data, checkInResult: side?.checkInResult, onLogout: logout }} />
                     </Suspense>
                </Content>
           </Main>

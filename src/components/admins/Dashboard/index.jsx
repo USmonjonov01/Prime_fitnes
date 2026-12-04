@@ -4,11 +4,12 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import {
      ActionButton, Actions, CashHead, CashLegend, CashSummary, CashValue, ChartBox, CodeInput, Columns, Console, ConsoleForm, ConsoleHint,
      ConsoleLabel, ConsoleSubmit, ScanToggle, DateText, Dialog, DialogActions, DialogCancel, DialogClose, DialogField, DialogForm, DialogHead,
-     DialogInput, DialogPrice, DialogSelect, DialogSubmit, Empty, Figure, Figures, LegendItem,
+     DialogInput, DialogPrice, DialogRecipient, DialogSelect, DialogSubmit, Empty, Figure, Figures, LegendItem,
      List, ListItem, PageHead, PageTitle, Panel, PanelTitle, Pill, Result,
 } from "./style"
 import { usePlans } from "../../../utils/plans"
 import { DiscountNote } from "../../PlansGate"
+import { phoneView } from "../../../utils/format"
 import { colors, layout } from "../../../utils/theme"
 import { NotificationData } from "../../../context/notifications"
 import { MessageData } from "../../../context/messages"
@@ -104,7 +105,7 @@ const AddCustomerModal = ({ onClose, onSave }) => (
                </DialogField>
                <DialogField>
                     <label htmlFor="new-phone">Telefon raqami</label>
-                  <PhoneInput Input={DialogInput} id="new-phone" name="phone_number" required />
+                    <PhoneInput Input={DialogInput} id="new-phone" name="phone_number" required />
                     <small>Mijoz shu raqam bilan tizimga kiradi.</small>
                </DialogField>
                <DialogActions>
@@ -130,20 +131,77 @@ const CredentialsModal = ({ info, onClose }) => (
      </Modal>
 )
 
-const SellModal = ({ onClose, onSave }) => {
+/* ------------------------------ Mijozni kod bo'yicha tekshirish ------------------------------ */
+// Kod noto'g'ri yozilsa abonement yoki kirish boshqa odamga yozilib ketadi va buni keyin to'g'rilab bo'lmaydi.
+// Shuning uchun kod yozilayotganda egasining ismi va telefoni darhol ko'rsatiladi: admin va mijoz ishonch hosil qiladi.
+
+const STATUS_TEXT = { inactive: "faol emas", frozen: "muzlatilgan", blocked: "bloklangan" }
+
+// Kod "1" yozilsa ham "001" mijozi topiladi (kodlar raqam bo'lsa)
+const sameCode = (a, b) => a === b || (/^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b))
+
+// Mijozlar ro'yxati bir marta olinadi. reload: yangi mijoz qo'shilgandan keyin ro'yxatni yangilash uchun.
+const useClients = () => {
+     const [state, setState] = useState({ status: "loading", list: [] })
+     const reload = useCallback(() => {
+          api.get("/customers")
+               .then(({ data }) => setState({ status: "ready", list: data.map((row) => row.customer) }))
+               .catch(() => setState((old) => ({ ...old, status: old.list.length ? "ready" : "error" })))
+     }, [])
+     useEffect(() => { reload() }, [reload])   // sahifa ochilganda bir marta
+     return { ...state, reload }
+}
+
+const findClient = (clients, typed) => (typed ? clients.list.find((c) => sameCode(c.code, typed)) ?? null : null)
+
+const RecipientNote = ({ id, typed, clients, idle, blockedText }) => {
+     const client = findClient(clients, typed)
+     const known = clients.status === "ready"
+     const blocked = client && client.status !== "active"
+     const tone = client ? (blocked ? "bad" : "ok") : typed && known ? "bad" : "idle"
+
+     return <DialogRecipient id={id} role="status" aria-live="polite" $tone={tone}>
+          {!typed && idle}
+          {typed && client && !blocked && <><b>{client.full_name}</b><span>{phoneView(client.phone_number)}</span></>}
+          {typed && client && blocked && <><b>{client.full_name}</b><span>Mijoz {STATUS_TEXT[client.status] ?? "faol emas"}: {blockedText}</span></>}
+          {typed && !client && known && "Bunday kodli mijoz topilmadi. Kodni tekshiring."}
+          {typed && !client && !known && (clients.status === "loading" ? "Mijoz tekshirilmoqda..." : "Mijozlar ro'yxatini yuklab bo'lmadi. Kodni to'g'ri yozganingizga ishonch hosil qiling.")}
+     </DialogRecipient>
+}
+
+const SellModal = ({ onClose, onSave, clients }) => {
      // Abonementlar serverdan keladi (faqat faollari, chegirma bilan). Narxni baribir server o'zi hisoblaydi.
      const plans = usePlans()
      const [pickedId, setPickedId] = useState(null)
      const plan = plans.plans.find((p) => p.id === pickedId) ?? plans.plans.find((p) => p.featured) ?? plans.plans[0]
      const price = plan?.priceNumber ?? 0
 
+     // Kimga sotilayotgani ko'rinib turishi kerak: kod yozilganda mijoz ismi chiqadi.
+     const [code, setCode] = useState("")
+     const typed = code.trim()
+     const client = findClient(clients, typed)
+     const known = clients.status === "ready"
+     const blocked = client && client.status !== "active"
+     // Ro'yxat yuklangan bo'lsa faqat topilgan faol mijozga sotiladi. Yuklanmagan bo'lsa tekshiruvni server qiladi.
+     const canSell = Boolean(plan) && Boolean(typed) && (!known || (client && !blocked))
+
      return <Modal title="Abonement sotish" onClose={onClose}>
           <DialogForm onSubmit={(e) => {
-               // TODO: backendga yuborish (abonement yaratish va tushumga yozish) shu yerda.
-               onSave({ ...readForm(e), price, plan_name: plan.name })
+               const values = readForm(e)
+               if (!canSell) return
+               onSave({ ...values, code: client?.code ?? typed, price, plan_name: plan.name })
                closeDialog(e)
           }}>
-               {/* "Mijoz kodi" maydoni o'zgarishsiz qoladi, uni tegmang */}
+               <DialogField>
+                    <label htmlFor="sell-code">Mijoz kodi</label>
+                    <DialogInput id="sell-code" name="code" type="text" autoComplete="off" list="sell-clients" value={code}
+                         onChange={(e) => setCode(e.target.value)} aria-describedby="sell-client" data-autofocus required />
+                    <datalist id="sell-clients">
+                         {clients.list.filter((c) => c.status === "active").map((c) => <option key={c.id} value={c.code}>{c.full_name}</option>)}
+                    </datalist>
+                    <RecipientNote id="sell-client" typed={typed} clients={clients} blockedText="avval faollashtiring."
+                         idle={clients.status === "loading" ? "Mijozlar yuklanmoqda..." : "Kodni yozing yoki ro'yxatdan tanlang."} />
+               </DialogField>
                <DialogField>
                     <label htmlFor="sell-plan">Abonement turi</label>
                     <DialogSelect id="sell-plan" name="plan_id" value={plan?.id ?? ""} disabled={!plan} onChange={(e) => setPickedId(e.target.value)}>
@@ -158,12 +216,11 @@ const SellModal = ({ onClose, onSave }) => {
                {plan && <DiscountNote plan={plan} />}
                <DialogActions>
                     <DialogCancel type="button" onClick={closeDialog}>Bekor qilish</DialogCancel>
-                    <DialogSubmit type="submit" disabled={!plan}>Abonementni sotish</DialogSubmit>
+                    <DialogSubmit type="submit" disabled={!canSell}>{canSell && client ? `Sotish: ${client.full_name}` : "Abonementni sotish"}</DialogSubmit>
                </DialogActions>
           </DialogForm>
      </Modal>
 }
-
 /* ------------------------------ Kirim va chiqim (faqat ega) ------------------------------ */
 
 const CashflowPanel = ({ cashflow }) => {
@@ -245,6 +302,8 @@ const AdminOverview = ({ isOwner, data, onCheckIn, checkInResult, checking, onAc
      const codeRef = useRef(null)
      const [modal, setModal] = useState(null) // null | "add-customer" | "sell"
      const [scanning, setScanning] = useState(false) // kamera orqali QR skanerlash yoqilgan
+     const [typed, setTyped] = useState("") // qo'lda yozilayotgan kod: egasi shu yerda ko'rsatiladi
+     const clients = useClients()
      const { stats, visits, expiring, cashflow = [] } = data
 
      const submitCode = (e) => {
@@ -254,6 +313,7 @@ const AdminOverview = ({ isOwner, data, onCheckIn, checkInResult, checking, onAc
           if (checking) return // oldingi mijoz tekshirilmoqda: ketma-ket skanerlashda navbat aralashmasin
           onCheckIn?.(code)
           codeRef.current.value = ""
+          setTyped("")
           codeRef.current.focus() // keyingi mijoz uchun tayyor (QR skaner ketma-ket o'qiydi)
      }
 
@@ -274,12 +334,15 @@ const AdminOverview = ({ isOwner, data, onCheckIn, checkInResult, checking, onAc
                          autoComplete="off"
                          aria-labelledby="console-title"
                          placeholder="Mijoz kodi"
+                         onChange={(e) => setTyped(e.target.value)}
                     />
                     <ConsoleSubmit type="submit" disabled={checking}>
                          <Icon name="scan" />
                          {checking ? "Tekshirilmoqda..." : "Belgilash"}
                     </ConsoleSubmit>
                </ConsoleForm>
+               {typed.trim() && !typed.trim().startsWith("PF1.") &&
+                    <RecipientNote id="console-client" typed={typed.trim()} clients={clients} blockedText="kirishga ruxsat berilmaydi." />}
                <ScanToggle type="button" aria-pressed={scanning} onClick={() => setScanning((on) => !on)}>
                     <Icon name="scan" />
                     {scanning ? "Kamerani o'chirish" : "Kamera bilan skanerlash"}
@@ -337,8 +400,8 @@ const AdminOverview = ({ isOwner, data, onCheckIn, checkInResult, checking, onAc
                </ActionButton>
           </Actions>
 
-          {modal === "add-customer" && <AddCustomerModal onClose={closeModal} onSave={(values) => onAction?.("add-customer", values)} />}
-          {modal === "sell" && <SellModal onClose={closeModal} onSave={(values) => onAction?.("sell", values)} />}
+          {modal === "add-customer" && <AddCustomerModal onClose={closeModal} onSave={async (values) => { await onAction?.("add-customer", values); clients.reload() }} />}
+          {modal === "sell" && <SellModal onClose={closeModal} clients={clients} onSave={(values) => onAction?.("sell", values)} />}
      </>
 }
 
@@ -445,7 +508,7 @@ const Dashboard = ({ user: userProp, data, onCheckIn, checkInResult, onAction })
                if (sell) {
                     send(message("SUBSCRIPTION_SOLD", {
                          client: result?.client ?? { code: values.code },
-                        plan: values.plan_name,
+                         plan: values.plan_name,
                          price: values.price,
                          visitTotal: result?.visitTotal,
                          endDate: result?.endDate,

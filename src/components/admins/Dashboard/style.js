@@ -512,6 +512,29 @@ export const DialogPrice = styled.p`
      }
 `
 
+// Abonement kimga sotilayotganini ko'rsatadi: topilgan mijoz, topilmadi yoki faol emas
+export const DialogRecipient = styled.p`
+     display: flex;
+     flex-wrap: wrap;
+     align-items: baseline;
+     gap: 0.2rem 0.75rem;
+     min-height: 2.6rem;
+     padding: 0.6rem 0.8rem;
+     border-left: 3px solid ${({ $tone }) => ($tone === "ok" ? colors.neon : $tone === "bad" ? colors.danger : "rgba(255, 255, 255, 0.18)")};
+     background: ${({ $tone }) => ($tone === "bad" ? "rgba(255, 93, 93, 0.1)" : "rgba(255, 255, 255, 0.04)")};
+     color: ${({ $tone }) => ($tone === "idle" ? "rgba(255, 255, 255, 0.6)" : "inherit")};
+     font-size: 0.9rem;
+
+     b {
+          font-weight: 700;
+          font-size: 1rem;
+     }
+
+     span {
+          font-variant-numeric: tabular-nums;
+     }
+`
+
 export const DialogActions = styled.div`
      display: flex;
      flex-wrap: wrap;

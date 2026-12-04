@@ -1,36 +1,46 @@
 import styled from "styled-components"
-import { colors, display, fonts } from "../../../utils/theme"
+import { Link } from "react-router-dom"
+import { colors, layout } from "../../../utils/theme"
 
-export const Title = styled.h1`
-     ${display};
-     font-size: clamp(1.75rem, 4vw, 2.5rem);
+/* Xodim va ega profili: faqat shu sahifaga xos qismlar. Umumiylari ProfileParts da. */
+
+export const Today = styled.p`
+     padding: 0.9rem 1.1rem;
+     border-left: 3px solid ${colors.neon};
+     background: rgba(61, 99, 255, 0.12);
+     font-size: 1.0625rem;
+     line-height: 1.55;
 `
 
-export const Card = styled.dl`
+export const LinkList = styled.ul`
      display: grid;
-     border-top: 1px solid ${colors.line};
+     list-style: none;
+`
 
-     div {
-          display: grid;
-          gap: 0.2rem;
-          padding: 1rem 0;
-          border-bottom: 1px solid ${colors.line};
+export const QuickLink = styled(Link)`
+     display: grid;
+     gap: 0.15rem;
+     padding: 0.9rem 0;
+     border-bottom: 1px solid ${colors.line};
+     color: ${colors.floor};
+     text-decoration: none;
+
+     strong {
+          font-size: 1.0625rem;
      }
 
-     dt {
+     span {
           color: ${colors.steel};
-          font-size: 0.9375rem;
+          font-size: 0.9rem;
      }
 
-     dd {
-          font-family: ${fonts.body};
-          font-size: 1.15rem;
-          font-weight: 600;
+     &:hover strong {
+          color: ${colors.neon};
      }
 
-     small {
-          color: ${colors.steel};
-          font-size: 0.875rem;
-          font-weight: 400;
+     &:focus-visible {
+          outline: 3px solid ${colors.neon};
+          outline-offset: 2px;
+          border-radius: ${layout.radius};
      }
 `
