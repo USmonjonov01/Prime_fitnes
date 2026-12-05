@@ -10,6 +10,7 @@ const ERRORS = {
      timeout: ["Server javob bermadi", "Server uyg'onayotgan bo'lishi mumkin. Bir ozdan keyin qayta urinib ko'ring."],
      server: ["Serverda vaqtincha nosozlik bor", "Birozdan keyin qayta urinib ko'ring."],
      other: ["Narxlarni yuklab bo'lmadi", "Qayta urinib ko'ring."],
+     app: ["Narxlarni ko'rsatib bo'lmadi", "Ilovada xatolik chiqdi. Sahifani yangilab ko'ring."],
 }
 
 const Call = () => <>Narxlarni bilish uchun qo'ng'iroq qiling: <a href={`tel:${PHONE}`}>{PHONE_VIEW}</a></>
@@ -26,6 +27,7 @@ const PlansGate = ({ plans, children }) => {
           return <State role="alert">
                <strong>{title}</strong>
                <span>{text}</span>
+               {plans.error?.detail && <small>{plans.error.detail}</small>}
                <Retry type="button" onClick={plans.retry}>Qayta urinish</Retry>
                <span><Call />.</span>
           </State>

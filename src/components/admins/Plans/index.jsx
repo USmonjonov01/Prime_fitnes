@@ -349,10 +349,11 @@ const OwnerPlans = () => {
           setFlash(failure ? "" : `«${plan.name}» qayta faollashtirildi.`)
      }
 
-     if (plans.status === "error") {
+         if (plans.status === "error") {
           return <Empty>
                <h2>Abonementlarni yuklab bo'lmadi</h2>
                <p>{plans.error?.kind === "timeout" ? "Server javob bermadi. U uyg'onayotgan bo'lishi mumkin." : "Internetni tekshirib, qayta urinib ko'ring."}</p>
+               {plans.error?.detail && <small>{plans.error.detail}</small>}
                <ActionButton type="button" onClick={plans.retry}>Qayta yuklash</ActionButton>
           </Empty>
      }

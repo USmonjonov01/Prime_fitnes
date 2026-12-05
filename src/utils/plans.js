@@ -52,10 +52,14 @@ const update = (store, patch) => {
 
 // Xato turi: foydalanuvchiga nima deyishni aniqlaydi
 const kindOf = (error) => {
-     if (error?.code === "ECONNABORTED" || error?.code === "ETIMEDOUT") return "timeout"
-     if (!error?.response) return "network"
+     if (!error?.isAxiosError) return "app" // so'rov bajarilgan, lekin javobni qayta ishlashda dastur xatosi chiqdi
+     if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") return "timeout"
+     if (!error.response) return "network"
      return error.response.status >= 500 ? "server" : "other"
 }
+
+// Qisqa texnik izoh: foydalanuvchi ekrandan suratga olib yuborsa, sabab darhol ma'lum bo'ladi
+const detailOf = (error) => (error?.response ? `HTTP ${error.response.status}` : [error?.code, error?.name, error?.message].filter(Boolean).join(": ")).slice(0, 120)
 
 // force: ro'yxat bor bo'lsa ham qayta yuklaydi (ega o'zgartirgandan keyin)
 export const loadPlans = (mode = "public", force = false) => {
@@ -64,9 +68,14 @@ export const loadPlans = (mode = "public", force = false) => {
      if (store.state.status === "ready" && !force) return Promise.resolve()
 
      if (store.state.status !== "ready") update(store, { status: "loading", error: null })
-     store.promise = api.get(PATHS[mode], { timeout: 60000 })
-          .then(({ data }) => update(store, { status: "ready", plans: data.map(toPlan), error: null }))
-          .catch((error) => update(store, { status: store.state.plans.length ? "ready" : "error", error: { kind: kindOf(error), message: error?.response?.data?.error?.message ?? null } }))
+     store.promise = api.get(PATHS[mode], { timeout: 60000 }).then(({ data }) => {
+          if (!Array.isArray(data)) throw new TypeError("Javob ro'yxat emas")
+          update(store, { status: "ready", plans: data.map(toPlan), error: null })
+     })
+          .catch((error) => {
+               console.error("[plans]", mode, error)
+               update(store, { status: store.state.plans.length ? "ready" : "error", error: { kind: kindOf(error), detail: detailOf(error), message: error?.response?.data?.error?.message ?? null } })
+          })
           .finally(() => { store.promise = null })
      return store.promise
 }
