@@ -131,9 +131,12 @@ const loadCustomers = async () => {
      }))
 }
 
-const addCustomer = async ({ full_name, phone_number }) => {
-     const { data } = await api.post("/customers", { full_name: full_name.trim(), phone_number: phone_number.trim() })
-     return data // { id, full_name, phone_number, code, status, created_at, temporary_password }
+// is_existing: ega avvaldan zalda bor mijozni hozirgi abonement holati bilan qo'shyapti (server faqat egaga ruxsat beradi)
+const addCustomer = async ({ full_name, phone_number, is_existing, plan_id, visit_used, visit_left, days_left }) => {
+     const body = { full_name: full_name.trim(), phone_number: phone_number.trim() }
+     if (is_existing) body.existing = { plan_id, visit_used: Number(visit_used), visit_left: Number(visit_left), days_left: Number(days_left) }
+     const { data } = await api.post("/customers", body)
+     return data // { id, full_name, phone_number, code, status, created_at, temporary_password, abonement? }
 }
 
 /* ------------------------------ Modal ------------------------------ */
@@ -172,7 +175,9 @@ const readForm = (e) => {
      return Object.fromEntries(new FormData(e.currentTarget))
 }
 
-const AddCustomerModal = ({ onClose, onSave }) => (
+const AddCustomerModal = ({ onClose, onSave, isOwner, plans }) => {
+     const [existing, setExisting] = useState(false)
+     return (
      <Modal title="Mijoz qo'shish" onClose={onClose}>
           <DialogForm onSubmit={(e) => {
                onSave(readForm(e))
@@ -187,13 +192,47 @@ const AddCustomerModal = ({ onClose, onSave }) => (
                     <PhoneInput Input={DialogInput} id="new-phone" name="phone_number" required />
                     <small>Mijoz shu raqam bilan tizimga kiradi.</small>
                </DialogField>
+               {isOwner && <>
+                    <DialogField>
+                         <label>
+                              <input type="checkbox" name="is_existing" value="1" checked={existing} onChange={(e) => setExisting(e.target.checked)} />
+                              {" "}Avvaldan zalga qatnaydigan mijoz
+                         </label>
+                         <small>Tizim ishga tushishidan oldin ham zalga kelgan mijoz uchun: hozirgi abonement holatini o'zingiz kiritasiz.</small>
+                    </DialogField>
+                    {existing && <>
+                         <DialogField>
+                              <label htmlFor="new-plan">Abonement turi</label>
+                              <DialogInput as="select" id="new-plan" name="plan_id" required defaultValue="">
+                                   <option value="" disabled>Tanlang</option>
+                                   {plans.map((p) => <option key={p.id} value={p.id}>{p.name}{p.active ? "" : " (arxiv)"}</option>)}
+                              </DialogInput>
+                         </DialogField>
+                         <DialogField>
+                              <label htmlFor="new-used">Necha marta kelgan</label>
+                              <DialogInput id="new-used" name="visit_used" type="number" inputMode="numeric" min="0" max="1000" step="1" defaultValue="0" required />
+                              <small>Shu abonementda hozirgacha nechta kirgan (0 bo'lishi mumkin).</small>
+                         </DialogField>
+                         <DialogField>
+                              <label htmlFor="new-left">Yana necha marta keladi</label>
+                              <DialogInput id="new-left" name="visit_left" type="number" inputMode="numeric" min="1" max="1000" step="1" required />
+                              <small>Qolgan kirishlar soni (kamida 1).</small>
+                         </DialogField>
+                         <DialogField>
+                              <label htmlFor="new-days">Necha kun qoldi</label>
+                              <DialogInput id="new-days" name="days_left" type="number" inputMode="numeric" min="1" max="730" step="1" required />
+                              <small>Abonement tugashiga qolgan kunlar (1 kun ham bo'ladi, 15 kun ham).</small>
+                         </DialogField>
+                    </>}
+               </>}
                <DialogActions>
                     <DialogCancel type="button" onClick={closeDialog}>Bekor qilish</DialogCancel>
                     <DialogSubmit type="submit">Mijozni saqlash</DialogSubmit>
                </DialogActions>
           </DialogForm>
      </Modal>
-)
+     )
+}
 
 // Vaqtinchalik parol faqat yaratilgan paytda ko'rsatiladi (serverda faqat hashi saqlanadi), shuning uchun adminga shu yerda beriladi
 const CredentialsModal = ({ info, onClose }) => (
@@ -349,8 +388,8 @@ const Customers = () => {
           const entity = "Mijoz"
           notify({ type: "POST_pending", payload: { entity } })
           try {
-               const { temporary_password: password, ...created } = await addCustomer(values)
-               setRaw((prev) => [{ customer: created, abonements: [], visits: [], visitsTotal: 0, lastVisitAt: null }, ...(prev ?? [])])
+               const { temporary_password: password, abonement, ...created } = await addCustomer(values)
+               setRaw((prev) => [{ customer: created, abonements: abonement ? [abonement] : [], visits: [], visitsTotal: 0, lastVisitAt: null }, ...(prev ?? [])])
                setCredentials({ name: created.full_name, code: created.code, password })
                setQuery("")
                setFilter("all")
@@ -492,7 +531,7 @@ const Customers = () => {
                </LoadMore>}
           </Panel>
 
-          {adding && <AddCustomerModal onClose={() => setAdding(false)} onSave={handleAdd} />}
+          {adding && <AddCustomerModal onClose={() => setAdding(false)} onSave={handleAdd} isOwner={isOwner} plans={plans.plans} />}
           {selected && <DetailModal key={selected.customer.id} row={selected} names={names} isOwner={isOwner} onClose={() => setSelectedId(null)} onChangeStatus={handleStatus} onResetPassword={handleReset} onVerified={handleVerified} onUnlink={handleUnlink} />}
           {credentials && <CredentialsModal info={credentials} onClose={() => setCredentials(null)} />}
      </>
