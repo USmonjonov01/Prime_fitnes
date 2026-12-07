@@ -40,3 +40,31 @@ button {
     scroll-behavior: auto;
   }
 }
+
+/* antd xabarlari: loyiha uslubidagi ramka va soya (ranglar theme.js dagi antdTokens orqali beriladi) */
+.ant-message .ant-message-notice-content,
+.ant-notification .ant-notification-notice {
+  border: 1px solid rgba(141, 180, 255, 0.18);
+  box-shadow: 0 10px 30px rgba(5, 9, 24, 0.55);
+}
+
+/* recharts: o'q yozuvlari va izoh oynasi loyiha shrifti va ranglarida */
+.recharts-wrapper {
+  font-family: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.recharts-cartesian-axis-tick-value,
+.recharts-text {
+  fill: #B4C0E4;
+  font-size: 12px;
+}
+
+.recharts-default-tooltip {
+  font-size: 0.875rem;
+}
+
+.recharts-tooltip-label {
+  color: #EAF0FF;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}

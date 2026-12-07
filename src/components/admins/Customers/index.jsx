@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useOutletContext } from "react-router-dom"
 import {
      ActionButton, ConfirmText, Count, DangerButton, DetailBody, DetailList, Dialog, DialogActions, DialogCancel, DialogClose,
-     DialogField, DialogForm, DialogHead, DialogInput, DialogSubmit, Empty, Figure, Figures, FilterButton, Filters, Hidden,
+     DialogField, DialogForm, DialogHead, DialogInput, DialogSubmit, CheckRow, ExistingBox, Empty, Figure, Figures, FilterButton, Filters, Hidden,
      LoadMore, Muted, Unverified, PageHead, PageTitle, Panel, PanelTitle, RowButton, RowMain, RowPlan, RowStatus, Rows, SearchField,
      SearchInput, Sheet, SheetItem, Status, SubTitle, Toolbar,
 } from "./style"
@@ -144,7 +144,7 @@ const addCustomer = async ({ full_name, phone_number, is_existing, plan_id, visi
 
 const closeDialog = (e) => e.currentTarget.closest("dialog").close()
 
-const Modal = ({ title, wide, onClose, children }) => {
+const Modal = ({ title, wide, form, onClose, children }) => {
      const ref = useRef(null)
 
      useEffect(() => {
@@ -156,6 +156,7 @@ const Modal = ({ title, wide, onClose, children }) => {
      return <Dialog
           ref={ref}
           $wide={wide}
+          $form={form}
           aria-labelledby="dialog-title"
           onClose={onClose}
           onClick={(e) => e.target === e.currentTarget && ref.current.close()} // fonni bosish: yopish
@@ -178,59 +179,57 @@ const readForm = (e) => {
 const AddCustomerModal = ({ onClose, onSave, isOwner, plans }) => {
      const [existing, setExisting] = useState(false)
      return (
-     <Modal title="Mijoz qo'shish" onClose={onClose}>
-          <DialogForm onSubmit={(e) => {
-               onSave(readForm(e))
-               closeDialog(e)
-          }}>
-               <DialogField>
-                    <label htmlFor="new-full-name">Ism va familiya</label>
-                    <DialogInput id="new-full-name" name="full_name" type="text" autoComplete="off" data-autofocus required />
-               </DialogField>
-               <DialogField>
-                    <label htmlFor="new-phone">Telefon raqami</label>
-                    <PhoneInput Input={DialogInput} id="new-phone" name="phone_number" required />
-                    <small>Mijoz shu raqam bilan tizimga kiradi.</small>
-               </DialogField>
-               {isOwner && <>
-                    <DialogField>
-                         <label>
-                              <input type="checkbox" name="is_existing" value="1" checked={existing} onChange={(e) => setExisting(e.target.checked)} />
-                              {" "}Avvaldan zalga qatnaydigan mijoz
-                         </label>
-                         <small>Tizim ishga tushishidan oldin ham zalga kelgan mijoz uchun: hozirgi abonement holatini o'zingiz kiritasiz.</small>
+          <Modal title="Mijoz qo'shish" form onClose={onClose}>
+               <DialogForm $two onSubmit={(e) => {
+                    onSave(readForm(e))
+                    closeDialog(e)
+               }}>
+                    <DialogField data-half>
+                         <label htmlFor="new-full-name">Ism va familiya</label>
+                         <DialogInput id="new-full-name" name="full_name" type="text" autoComplete="off" data-autofocus required />
                     </DialogField>
-                    {existing && <>
-                         <DialogField>
-                              <label htmlFor="new-plan">Abonement turi</label>
-                              <DialogInput as="select" id="new-plan" name="plan_id" required defaultValue="">
-                                   <option value="" disabled>Tanlang</option>
-                                   {plans.map((p) => <option key={p.id} value={p.id}>{p.name}{p.active ? "" : " (arxiv)"}</option>)}
-                              </DialogInput>
-                         </DialogField>
-                         <DialogField>
-                              <label htmlFor="new-used">Necha marta kelgan</label>
-                              <DialogInput id="new-used" name="visit_used" type="number" inputMode="numeric" min="0" max="1000" step="1" defaultValue="0" required />
-                              <small>Shu abonementda hozirgacha nechta kirgan (0 bo'lishi mumkin).</small>
-                         </DialogField>
-                         <DialogField>
-                              <label htmlFor="new-left">Yana necha marta keladi</label>
-                              <DialogInput id="new-left" name="visit_left" type="number" inputMode="numeric" min="1" max="1000" step="1" required />
-                              <small>Qolgan kirishlar soni (kamida 1).</small>
-                         </DialogField>
-                         <DialogField>
-                              <label htmlFor="new-days">Necha kun qoldi</label>
-                              <DialogInput id="new-days" name="days_left" type="number" inputMode="numeric" min="1" max="730" step="1" required />
-                              <small>Abonement tugashiga qolgan kunlar (1 kun ham bo'ladi, 15 kun ham).</small>
-                         </DialogField>
+                    <DialogField data-half>
+                         <label htmlFor="new-phone">Telefon raqami</label>
+                         <PhoneInput Input={DialogInput} id="new-phone" name="phone_number" required />
+                    </DialogField>
+                    {isOwner && <>
+                         <CheckRow>
+                              <input type="checkbox" name="is_existing" value="1" checked={existing} onChange={(e) => setExisting(e.target.checked)} />
+                              <span>
+                                   Avvaldan zalga qatnaydigan mijoz
+                                   <small>Tizimdan oldin ham kelgan mijoz: hozirgi abonement holatini o'zingiz kiritasiz.</small>
+                              </span>
+                         </CheckRow>
+                         {existing && (
+                              <ExistingBox>
+                                   <DialogField>
+                                        <label htmlFor="new-plan">Abonement turi</label>
+                                        <DialogInput as="select" id="new-plan" name="plan_id" required defaultValue="">
+                                             <option value="" disabled>Tanlang</option>
+                                             {plans.map((p) => <option key={p.id} value={p.id}>{p.name}{p.active ? "" : " (arxiv)"}</option>)}
+                                        </DialogInput>
+                                   </DialogField>
+                                   <DialogField>
+                                        <label htmlFor="new-days">Necha kun qoldi</label>
+                                        <DialogInput id="new-days" name="days_left" type="number" inputMode="numeric" min="1" max="730" step="1" placeholder="Masalan, 12" required />
+                                   </DialogField>
+                                   <DialogField>
+                                        <label htmlFor="new-used">Necha marta kelgan</label>
+                                        <DialogInput id="new-used" name="visit_used" type="number" inputMode="numeric" min="0" max="1000" step="1" defaultValue="0" required />
+                                   </DialogField>
+                                   <DialogField>
+                                        <label htmlFor="new-left">Yana necha marta keladi</label>
+                                        <DialogInput id="new-left" name="visit_left" type="number" inputMode="numeric" min="1" max="1000" step="1" placeholder="Kamida 1" required />
+                                   </DialogField>
+                              </ExistingBox>
+                         )}
                     </>}
-               </>}
-               <DialogActions>
-                    <DialogCancel type="button" onClick={closeDialog}>Bekor qilish</DialogCancel>
-                    <DialogSubmit type="submit">Mijozni saqlash</DialogSubmit>
-               </DialogActions>
-          </DialogForm>
-     </Modal>
+                    <DialogActions data-actions>
+                         <DialogCancel type="button" onClick={closeDialog}>Bekor qilish</DialogCancel>
+                         <DialogSubmit type="submit">Mijozni saqlash</DialogSubmit>
+                    </DialogActions>
+               </DialogForm>
+          </Modal>
      )
 }
 

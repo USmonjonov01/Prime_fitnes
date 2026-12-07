@@ -311,8 +311,8 @@ export const LoadMore = styled.div`
 
 /* Modal: brauzerning o'z <dialog> elementi */
 export const Dialog = styled.dialog`
-     width: min(${({ $wide }) => ($wide ? "40rem" : "30rem")}, calc(100vw - 2rem));
-     max-height: calc(100vh - 2rem);
+     width: min(${({ $wide, $form }) => ($wide ? "40rem" : $form ? "36rem" : "30rem")}, calc(100vw - 2rem));
+     max-height: calc(100dvh - 2rem);
      margin: auto;
      padding: 0;
      border: 1px solid ${colors.line};
@@ -348,8 +348,12 @@ export const DialogHead = styled.div`
      align-items: center;
      justify-content: space-between;
      gap: 1rem;
-     padding: 1.1rem 1.25rem;
+     padding: 1rem 1.25rem;
      border-bottom: 1px solid ${colors.line};
+     position: sticky; /* sarlavha aylantirganda ham ko'rinib turadi */
+     top: 0;
+     z-index: 1;
+     background: ${colors.deep};
 
      h2 {
           ${display};
@@ -382,6 +386,54 @@ export const DialogForm = styled.form`
      display: grid;
      gap: 1.1rem;
      padding: 1.25rem;
+
+     /* $two: ixcham ikki ustunli forma. Bola elementlar odatda butun qatorni oladi, data-half belgilanganlari yarmini */
+     ${({ $two }) => $two && css`
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.9rem 1rem;
+          padding: 1.1rem 1.25rem 1.25rem;
+
+          & > * {
+               grid-column: 1 / -1;
+               min-width: 0;
+          }
+
+          & > [data-half] {
+               grid-column: auto;
+          }
+
+          input:not([type="checkbox"]),
+          select {
+               min-height: 2.75rem;
+          }
+
+          textarea {
+               min-height: 4.5rem;
+          }
+
+          small {
+               font-size: 0.8rem;
+               line-height: 1.4;
+          }
+
+          /* tugmalar pastda qotib turadi: forma uzun bo'lsa ham ko'rinadi */
+          & > [data-actions] {
+               position: sticky;
+               bottom: 0;
+               margin: 0.1rem -1.25rem -1.25rem;
+               padding: 0.85rem 1.25rem;
+               border-top: 1px solid ${colors.line};
+               background: ${colors.deep};
+          }
+
+          @media (max-width: 34rem) {
+               grid-template-columns: 1fr;
+
+               & > [data-half] {
+                    grid-column: 1 / -1;
+               }
+          }
+     `}
 `
 
 export const DialogField = styled.div`
@@ -551,4 +603,47 @@ export const Unverified = styled.span`
      color: ${colors.warn};
      font-size: 0.85rem;
      font-weight: 600;
+`
+
+export const CheckRow = styled.label`
+     display: flex;
+     align-items: flex-start;
+     gap: 0.7rem;
+     cursor: pointer;
+
+     input {
+          flex-shrink: 0;
+          width: 1.2rem;
+          height: 1.2rem;
+          margin-top: 0.15rem;
+          accent-color: ${colors.electric};
+          cursor: pointer;
+     }
+
+     span {
+          font-weight: 600;
+     }
+
+     small {
+          display: block;
+          color: ${colors.steel};
+          font-size: 0.8rem;
+          font-weight: 400;
+          line-height: 1.4;
+     }
+`
+
+/* "Avvaldan bor mijoz" maydonlari uchun ajratilgan panel */
+export const ExistingBox = styled.div`
+     display: grid;
+     grid-template-columns: repeat(2, minmax(0, 1fr));
+     gap: 0.8rem 1rem;
+     padding: 0.9rem;
+     border: 1px solid ${colors.line};
+     border-radius: ${layout.radius};
+     background: rgba(141, 180, 255, 0.06);
+
+     @media (max-width: 34rem) {
+          grid-template-columns: 1fr;
+     }
 `

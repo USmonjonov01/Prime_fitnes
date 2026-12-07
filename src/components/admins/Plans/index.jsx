@@ -43,7 +43,7 @@ const untilInput = (iso) => new Date(new Date(iso).getTime() + 5 * 60 * 60 * 100
 const typeText = (months) => (months === null ? "Bir kunlik" : `${months} oy`)
 const closeDialog = (e) => e.currentTarget.closest("dialog").close()
 
-const Modal = ({ title, onClose, children }) => {
+const Modal = ({ title, form, onClose, children }) => {
      const ref = useRef(null)
 
      useEffect(() => {
@@ -54,6 +54,7 @@ const Modal = ({ title, onClose, children }) => {
 
      return <Dialog
           ref={ref}
+          $form={form}
           aria-labelledby="dialog-title"
           onClose={onClose}
           onClick={(e) => e.target === e.currentTarget && ref.current.close()} // fonni bosish: yopish
@@ -116,33 +117,33 @@ const PlanModal = ({ plan, onClose, onSave }) => {
           submit(e, body)
      }
 
-     return <Modal title={edit ? "Abonementni tahrirlash" : "Yangi abonement"} onClose={onClose}>
-          <DialogForm onSubmit={handleSubmit}>
+     return <Modal title={edit ? "Abonementni tahrirlash" : "Yangi abonement"} form onClose={onClose}>
+          <DialogForm $two onSubmit={handleSubmit}>
                <DialogField>
                     <label htmlFor="plan-name">Nomi</label>
                     <DialogInput id="plan-name" name="name" type="text" maxLength={60} defaultValue={plan?.name ?? ""} placeholder="Masalan, Talabalar uchun" autoComplete="off" data-autofocus required />
                </DialogField>
-               <DialogField>
+               <DialogField data-half>
                     <label htmlFor="plan-months">Turi</label>
                     {edit
                          ? <DialogInput id="plan-months" type="text" value={typeText(plan.months)} readOnly aria-describedby="plan-months-note" />
                          : <DialogSelect id="plan-months" name="months" defaultValue="1">
                               {MONTH_CHOICES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                          </DialogSelect>}
-                    {edit && <small id="plan-months-note">Abonement turini keyin o'zgartirib bo'lmaydi. Kerak bo'lsa yangisini yarating.</small>}
+                    {edit && <small id="plan-months-note">Keyin o'zgartirib bo'lmaydi.</small>}
                </DialogField>
-               <DialogField>
+               <DialogField data-half>
                     <label htmlFor="plan-price">Narxi, so'm</label>
                     <MoneyInput Input={DialogInput} id="plan-price" name="price" min={1000} max={MAX_PRICE} defaultValue={edit ? String(plan.basePrice) : ""} placeholder="Masalan, 250 000" required />
                </DialogField>
-               <DialogField>
+               <DialogField data-half>
                     <label htmlFor="plan-visits">Necha marta kirish mumkin</label>
                     <DialogInput id="plan-visits" name="visit_total" type="number" inputMode="numeric" min="1" max="1000" step="1" defaultValue={edit ? plan.visitTotal : 15} required />
                </DialogField>
-               <DialogField>
+               <DialogField data-half>
                     <label htmlFor="plan-days">Necha kun amal qiladi</label>
                     <DialogInput id="plan-days" name="valid_days" type="number" inputMode="numeric" min="1" max="1000" step="1" defaultValue={edit ? plan.validDays : 45} required />
-                    <small>Bir kunlik abonement kun oxirigacha amal qiladi, bu raqam unga ta'sir qilmaydi.</small>
+                    <small>Bir kunlik abonementga ta'sir qilmaydi.</small>
                </DialogField>
                <DialogField>
                     <label htmlFor="plan-note">Qisqa izoh</label>
@@ -151,17 +152,17 @@ const PlanModal = ({ plan, onClose, onSave }) => {
                <DialogField>
                     <label htmlFor="plan-includes">Nimalar kiradi</label>
                     <DialogTextarea id="plan-includes" name="includes" defaultValue={(plan?.customIncludes ?? []).join("\n")} placeholder={"Har qatorga bittadan yozing\nMasalan: Zalning barcha jihozlari"} aria-describedby="plan-includes-note" />
-                    <small id="plan-includes-note">Bo'sh qoldirsangiz, saytda kirishlar soni va muddati avtomatik yoziladi.</small>
+                    <small id="plan-includes-note">Bo'sh qoldirsangiz, kirishlar soni va muddati avtomatik yoziladi.</small>
                </DialogField>
                <CheckRow>
                     <input id="plan-featured" name="featured" type="checkbox" defaultChecked={plan?.featured ?? false} />
                     <label htmlFor="plan-featured">
                          Tavsiya etilgan
-                         <small>Saytda ajratib ko'rsatiladi. Faqat bitta abonementda turadi: boshqasiga qo'ysangiz, oldingisidan olinadi.</small>
+                         <small>Saytda ajratib ko'rsatiladi. Faqat bittasida turadi.</small>
                     </label>
                </CheckRow>
                <FormError error={error} />
-               <DialogActions>
+               <DialogActions data-actions>
                     <DialogCancel type="button" onClick={closeDialog}>Bekor qilish</DialogCancel>
                     <DialogSubmit type="submit" disabled={busy}>{busy ? "Saqlanmoqda..." : edit ? "Saqlash" : "Abonement yaratish"}</DialogSubmit>
                </DialogActions>

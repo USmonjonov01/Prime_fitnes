@@ -49,18 +49,33 @@ export const display = css`
      line-height: 0.98;
 `
 
-// antd (bildirishnomalar) uchun tokenlar: brend ranglari. Qorong'i rejim main.jsx da yoqiladi.
+// antd (bildirishnomalar) uchun tokenlar: loyiha ranglari, shrifti va burchaklari. main.jsx da ConfigProvider orqali ulanadi
+// va qorong'i algoritm bilan birga ishlaydi.
 export const antdTokens = {
      colorPrimary: colors.electric,
      colorInfo: colors.neon,
      colorSuccess: colors.ok,
      colorWarning: colors.warn,
      colorError: colors.danger,
+     colorBgBase: colors.night,
+     colorBgContainer: colors.deep,
      colorBgElevated: colors.deep,
      colorText: colors.floor,
      colorTextBase: colors.floor,
+     colorTextSecondary: colors.steel,
+     colorTextDescription: colors.steel,
+     colorBorder: colors.line,
+     colorSplit: colors.line,
      borderRadius: 6,
+     borderRadiusLG: 6,
      fontFamily: fonts.body,
+     fontSize: 15,
+}
+
+// Alohida antd komponentlari: qisqa xabar (message) va o'ng yuqoridagi bildirishnoma (notification)
+export const antdComponents = {
+     Message: { contentBg: colors.deep, contentPadding: "10px 16px" },
+     Notification: { width: 380, progressBg: colors.neon },
 }
 
 export const layout = {
