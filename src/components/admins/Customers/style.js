@@ -416,6 +416,10 @@ export const DialogForm = styled.form`
                line-height: 1.4;
           }
 
+          & > [data-note] {
+               color: ${colors.steel};
+          }
+
           /* tugmalar pastda qotib turadi: forma uzun bo'lsa ham ko'rinadi */
           & > [data-actions] {
                position: sticky;

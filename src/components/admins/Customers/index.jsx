@@ -118,6 +118,8 @@ const matches = (filter, row) => filter === "all" || row.group === filter || (fi
 //   POST  /customers                      yangi mijoz: kod va vaqtinchalik parol serverda yaratiladi (parol faqat shu javobda)
 //   PATCH /customers/:id/status           bloklash / faollashtirish
 //   POST  /customers/:id/reset-password   parolni tiklash (yangi vaqtinchalik parol qaytadi)
+//   PATCH /customers/:id                  ism va telefonni tahrirlash
+//   DELETE /customers/:id                 o'chirish (faqat ega, faqat abonementi va tashrifi yo'q mijoz)
 // Narx (price) abonementlarda faqat ega uchun keladi: xodimga server yubormaydi.
 
 const loadCustomers = async () => {
@@ -233,6 +235,29 @@ const AddCustomerModal = ({ onClose, onSave, isOwner, plans }) => {
      )
 }
 
+const EditCustomerModal = ({ customer, onClose, onSave }) => (
+     <Modal title="Mijozni tahrirlash" form onClose={onClose}>
+          <DialogForm $two onSubmit={(e) => {
+               onSave(readForm(e))
+               closeDialog(e)
+          }}>
+               <DialogField data-half>
+                    <label htmlFor="edit-full-name">Ism va familiya</label>
+                    <DialogInput id="edit-full-name" name="full_name" type="text" autoComplete="off" defaultValue={customer.full_name} data-autofocus required />
+               </DialogField>
+               <DialogField data-half>
+                    <label htmlFor="edit-phone">Telefon raqami</label>
+                    <PhoneInput Input={DialogInput} id="edit-phone" name="phone_number" defaultValue={customer.phone_number} required />
+               </DialogField>
+               <small data-note>Telefon o'zgarsa, Telegram bog'lanishi va «raqam tasdiqlangan» belgisi olib tashlanadi, mijoz qaytadan kirishi kerak bo'ladi.</small>
+               <DialogActions data-actions>
+                    <DialogCancel type="button" onClick={closeDialog}>Bekor qilish</DialogCancel>
+                    <DialogSubmit type="submit">Saqlash</DialogSubmit>
+               </DialogActions>
+          </DialogForm>
+     </Modal>
+)
+
 // Vaqtinchalik parol faqat yaratilgan paytda ko'rsatiladi (serverda faqat hashi saqlanadi), shuning uchun adminga shu yerda beriladi
 const CredentialsModal = ({ info, onClose }) => (
      <Modal title="Kirish ma'lumotlari" onClose={onClose}>
@@ -250,11 +275,14 @@ const CredentialsModal = ({ info, onClose }) => (
 )
 
 // Mijoz tafsiloti: ma'lumotlari, abonementlari, oxirgi tashriflari va bloklash. Narx faqat egaga ko'rinadi.
-const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPassword, onVerified, onUnlink }) => {
+const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPassword, onVerified, onUnlink, onEdit, onDelete }) => {
      const [confirming, setConfirming] = useState(false)
      const [confirmingUnlink, setConfirmingUnlink] = useState(false)
+     const [confirmingDelete, setConfirmingDelete] = useState(false)
      const { customer, abonements, visits, visitsTotal, status, lastVisit } = row
      const isActive = customer.status === "active"
+     // O'chirish faqat egaga va faqat tarixi yo'q (xato kiritilgan) mijozga: server ham shuni tekshiradi
+     const canDelete = isOwner && !abonements.length && !visitsTotal
 
      return <Modal title={customer.full_name} wide onClose={onClose}>
           <DetailBody>
@@ -300,7 +328,13 @@ const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPass
                </section>
 
                <DialogActions>
-                    {confirmingUnlink
+                    {confirmingDelete
+                         ? <>
+                              <ConfirmText>{customer.full_name} butunlay o'chiriladi. Bu amalni qaytarib bo'lmaydi. O'chiramizmi?</ConfirmText>
+                              <DialogCancel type="button" onClick={() => setConfirmingDelete(false)}>Yo'q</DialogCancel>
+                              <DangerButton type="button" onClick={(e) => { onDelete(row); closeDialog(e) }}>Ha, o'chirish</DangerButton>
+                         </>
+                         : confirmingUnlink
                          ? <>
                               <ConfirmText>Telegram bog'lanishi va «raqam tasdiqlangan» belgisi olib tashlanadi. Mijoz botda qayta tasdiqlashi mumkin. Davom etamizmi?</ConfirmText>
                               <DialogCancel type="button" onClick={() => setConfirmingUnlink(false)}>Yo'q</DialogCancel>
@@ -314,11 +348,13 @@ const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPass
                          </>
                          : <>
                               <DialogCancel type="button" onClick={closeDialog}>Yopish</DialogCancel>
+                              <DialogCancel type="button" onClick={() => onEdit(row)}>Tahrirlash</DialogCancel>
                               <DialogCancel type="button" onClick={() => onResetPassword(row)}>Parolni tiklash</DialogCancel>
                               {customer.telegram_linked && <DialogCancel type="button" onClick={() => setConfirmingUnlink(true)}>Telegramni uzish</DialogCancel>}
                               {isActive
                                    ? <DangerButton type="button" onClick={() => setConfirming(true)}>Bloklash</DangerButton>
                                    : <DialogSubmit type="button" onClick={(e) => { onChangeStatus(row, "active"); closeDialog(e) }}>Faollashtirish</DialogSubmit>}
+                              {canDelete && <DangerButton type="button" onClick={() => setConfirmingDelete(true)}>O'chirish</DangerButton>}
                          </>}
                </DialogActions>
           </DetailBody>
@@ -340,6 +376,7 @@ const Customers = () => {
      const [limit, setLimit] = useState(PAGE)
      const [selectedId, setSelectedId] = useState(null)
      const [adding, setAdding] = useState(false)
+     const [editingId, setEditingId] = useState(null)
      const [credentials, setCredentials] = useState(null) // { name, code, password } yoki null
 
      const reload = useCallback(async () => {
@@ -382,6 +419,7 @@ const Customers = () => {
      }, [rows, query, filter])
 
      const selected = selectedId == null ? null : rows.find((r) => r.customer.id === selectedId)
+     const editing = editingId == null ? null : rows.find((r) => r.customer.id === editingId)
 
      const handleAdd = async (values) => {
           const entity = "Mijoz"
@@ -414,6 +452,35 @@ const Customers = () => {
                send(message("CUSTOMER_STATUS_CHANGED", { client: { id: customer.id, full_name: customer.full_name, code: customer.code }, from, to }))
           } catch (error) {
                notify({ type: "PUT_error", payload: { entity, error } })
+          }
+     }
+
+     // Ism va telefonni tahrirlash. Telefon o'zgarsa server Telegram bog'lanishini ham olib tashlaydi, javobdagi mijoz ma'lumoti ro'yxatga shundayligicha quyiladi
+     const handleEdit = async ({ full_name, phone_number }) => {
+          const entity = "Mijoz ma'lumoti"
+          const { customer } = editing
+          notify({ type: "PUT_pending", payload: { entity } })
+          try {
+               const { data } = await api.patch(`/customers/${customer.id}`, { full_name: full_name.trim(), phone_number: phone_number.trim() })
+               setRaw((prev) => prev.map((item) => (
+                    item.customer.id === customer.id ? { ...item, customer: { ...item.customer, ...data } } : item
+               )))
+               notify({ type: "PUT_success", payload: { entity } })
+          } catch (error) {
+               notify({ type: "PUT_error", payload: { entity, error } })
+          }
+     }
+
+     // Faqat egaga va faqat tarixi yo'q mijozga (server ham tekshiradi)
+     const handleDelete = async ({ customer }) => {
+          const entity = "Mijoz"
+          notify({ type: "DELETE_pending", payload: { entity } })
+          try {
+               await api.delete(`/customers/${customer.id}`)
+               setRaw((prev) => prev.filter((item) => item.customer.id !== customer.id))
+               notify({ type: "DELETE_success", payload: { entity } })
+          } catch (error) {
+               notify({ type: "DELETE_error", payload: { entity, error } })
           }
      }
 
@@ -531,7 +598,8 @@ const Customers = () => {
           </Panel>
 
           {adding && <AddCustomerModal onClose={() => setAdding(false)} onSave={handleAdd} isOwner={isOwner} plans={plans.plans} />}
-          {selected && <DetailModal key={selected.customer.id} row={selected} names={names} isOwner={isOwner} onClose={() => setSelectedId(null)} onChangeStatus={handleStatus} onResetPassword={handleReset} onVerified={handleVerified} onUnlink={handleUnlink} />}
+          {selected && <DetailModal key={selected.customer.id} row={selected} names={names} isOwner={isOwner} onClose={() => setSelectedId(null)} onChangeStatus={handleStatus} onResetPassword={handleReset} onVerified={handleVerified} onUnlink={handleUnlink} onEdit={(row) => setEditingId(row.customer.id)} onDelete={handleDelete} />}
+          {editing && <EditCustomerModal key={editing.customer.id} customer={editing.customer} onClose={() => setEditingId(null)} onSave={handleEdit} />}
           {credentials && <CredentialsModal info={credentials} onClose={() => setCredentials(null)} />}
      </>
 }
