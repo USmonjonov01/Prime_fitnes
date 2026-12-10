@@ -609,6 +609,13 @@ export const Unverified = styled.span`
      font-weight: 600;
 `
 
+// Ro'yxat qatorida: mijoz bugun hadiya qilgan yoki olgan (ma'lumot uchun belgi, hech narsa bloklanmaydi)
+export const GiftTag = styled.span`
+     color: ${colors.neon};
+     font-size: 0.85rem;
+     font-weight: 600;
+`
+
 export const CheckRow = styled.label`
      display: flex;
      align-items: flex-start;

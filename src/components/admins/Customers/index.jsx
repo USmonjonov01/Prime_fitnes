@@ -4,7 +4,7 @@ import {
      ActionButton, ConfirmText, Count, DangerButton, DetailBody, DetailList, Dialog, DialogActions, DialogCancel, DialogClose,
      DialogField, DialogForm, DialogHead, DialogInput, DialogSubmit, CheckRow, ExistingBox, Empty, Figure, Figures, FilterButton, Filters, Hidden,
      LoadMore, Muted, Unverified, PageHead, PageTitle, Panel, PanelTitle, RowButton, RowMain, RowPlan, RowStatus, Rows, SearchField,
-     SearchInput, Sheet, SheetItem, Status, SubTitle, Toolbar,
+     SearchInput, Sheet, SheetItem, Status, SubTitle, Toolbar, GiftTag,
 } from "./style"
 import { usePlans } from "../../../utils/plans"
 import { NotificationData } from "../../../context/notifications"
@@ -69,13 +69,16 @@ const agoText = (iso, now = new Date()) => {
      return `${days} kun oldin keldi`
 }
 
+// Bugungi hadiya: "1 ta hadiya qildi", "2 ta hadiya oldi" yoki ikkalasi
+const giftText = ({ given, received }) => [given > 0 && `${given} ta hadiya qildi`, received > 0 && `${received} ta hadiya oldi`].filter(Boolean).join(", ")
+
 const STATE_LABEL = { active: "Faol", finished: "Tashriflar tugagan", expired: "Muddati tugagan", cancelled: "Bekor qilingan" }
 const CUSTOMER_STATUS = { blocked: "Bloklangan", inactive: "Nofaol", frozen: "Muzlatilgan" }
 
 /* ------------------------------ Mijoz qatori ------------------------------ */
 
 // Bitta mijoz bo'yicha hamma narsa yig'iladi. Guruhlar: blocked | expiring | active | ended | none
-const summarize = ({ customer, abonements, visits, visitsTotal, lastVisitAt }, now = new Date(), names = {}) => {
+const summarize = ({ customer, abonements, visits, visitsTotal, lastVisitAt, gifts = { given: 0, received: 0 } }, now = new Date(), names = {}) => {
      const active = abonements
           .filter((a) => stateOf(a, now) === "active")
           .sort((a, b) => new Date(a.end_date) - new Date(b.end_date))[0]
@@ -98,7 +101,7 @@ const summarize = ({ customer, abonements, visits, visitsTotal, lastVisitAt }, n
      if (current && active) plan = `${planName(current.plan_id, names)}: ${daysLeftOf(current, now)} kun, ${visitsLeftOf(current)} tashrif qoldi`
      else if (current) plan = `${planName(current.plan_id, names)}${formatDate(current.end_date) ? `, ${formatDate(current.end_date)} gacha edi` : ""}`
 
-     return { customer, abonements, visits, visitsTotal, group, status, plan, lastVisit: lastVisitAt }
+     return { customer, abonements, visits, visitsTotal, group, status, plan, lastVisit: lastVisitAt, gifts }
 }
 
 const FILTERS = [
@@ -118,6 +121,7 @@ const matches = (filter, row) => filter === "all" || row.group === filter || (fi
 //   POST  /customers                      yangi mijoz: kod va vaqtinchalik parol serverda yaratiladi (parol faqat shu javobda)
 //   PATCH /customers/:id/status           bloklash / faollashtirish
 //   POST  /customers/:id/reset-password   parolni tiklash (yangi vaqtinchalik parol qaytadi)
+//   (GET /customers qatorida gifts_today: { given, received } bugungi hadiyalar soni)
 //   PATCH /customers/:id                  ism va telefonni tahrirlash
 //   DELETE /customers/:id                 o'chirish (faqat ega, faqat abonementi va tashrifi yo'q mijoz)
 // Narx (price) abonementlarda faqat ega uchun keladi: xodimga server yubormaydi.
@@ -130,6 +134,7 @@ const loadCustomers = async () => {
           visits: r.recent_visits,
           visitsTotal: r.visits_total,
           lastVisitAt: r.last_visit_at,
+          gifts: r.gifts_today ?? { given: 0, received: 0 }, // bugungi hadiyalar (mijozdan mijozga)
      }))
 }
 
@@ -279,7 +284,7 @@ const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPass
      const [confirming, setConfirming] = useState(false)
      const [confirmingUnlink, setConfirmingUnlink] = useState(false)
      const [confirmingDelete, setConfirmingDelete] = useState(false)
-     const { customer, abonements, visits, visitsTotal, status, lastVisit } = row
+     const { customer, abonements, visits, visitsTotal, status, lastVisit, gifts } = row
      const isActive = customer.status === "active"
      // O'chirish faqat egaga va faqat tarixi yo'q (xato kiritilgan) mijozga: server ham shuni tekshiradi
      const canDelete = isOwner && !abonements.length && !visitsTotal
@@ -293,6 +298,7 @@ const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPass
                     <div><dt>Holat</dt><dd><Status $tone={status.tone}>{status.label}</Status></dd></div>
                     <div><dt>Jami tashrif</dt><dd>{visitsTotal}</dd></div>
                     <div><dt>Oxirgi tashrif</dt><dd>{agoText(lastVisit)}</dd></div>
+                    {(gifts.given > 0 || gifts.received > 0) && <div><dt>Bugungi hadiya</dt><dd>{giftText(gifts)}</dd></div>}
                </DetailList>
 
                <PhoneVerify customer={customer} onVerified={() => onVerified(customer.id)} />
@@ -304,9 +310,9 @@ const DetailModal = ({ row, names, isOwner, onClose, onChangeStatus, onResetPass
                          {[...abonements].sort(byDateDesc("created_at")).map((a) => (
                               <SheetItem key={a.id}>
                                    <div>
-                                        <strong>{planName(a.plan_id, names)}</strong>
+                                        <strong>{planName(a.plan_id, names)}{a.gifted ? " (hadiya)" : ""}</strong>
                                         <span>{formatDate(a.start_date) ?? "?"} dan {formatDate(a.end_date) ?? "?"} gacha</span>
-                                        <span>Tashrif: {a.visit_used} / {a.visit_total}{isOwner && Number.isFinite(Number(a.price)) ? `, ${money(Number(a.price))} so'm` : ""}</span>
+                                        <span>Tashrif: {a.visit_used} / {a.visit_total}{a.gifted ? ", hadiya" : isOwner && Number.isFinite(Number(a.price)) ? `, ${money(Number(a.price))} so'm` : ""}</span>
                                    </div>
                                    <Status $tone={stateOf(a) === "active" ? "ok" : "neutral"}>{STATE_LABEL[stateOf(a)]}</Status>
                               </SheetItem>
@@ -579,6 +585,7 @@ const Customers = () => {
                                         <strong>{row.customer.full_name}</strong>
                                         <small>Kod {row.customer.code} · {phoneView(row.customer.phone_number)}</small>
                                         {!row.customer.phone_verified && <Unverified>⚠ Raqam tasdiqlanmagan</Unverified>}
+                                        {(row.gifts.given > 0 || row.gifts.received > 0) && <GiftTag>🎁 {giftText(row.gifts)}</GiftTag>}
                                    </RowMain>
                                    <RowPlan>
                                         <span>{row.plan}</span>
