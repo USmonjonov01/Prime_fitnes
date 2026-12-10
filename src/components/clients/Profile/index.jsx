@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useOutletContext } from "react-router-dom"
 import { CopyButton, PlanLine } from "./style"
 import { Details, Header, Hint, LogoutSection, PasswordSection, Section } from "../../ProfileParts"
@@ -6,6 +6,7 @@ import { CodeCard, Page } from "../../ProfileParts/style"
 import { PHONE, PHONE_VIEW } from "../../../utils/gym"
 import { longDate, phoneView } from "../../../utils/format"
 import api from "../../../axios"
+import GiftSection from "../GiftSection"
 
 // Mijoz profili: zal kodi, abonement holati, ma'lumotlar, parol va chiqish.
 // Ism va telefonni o'zgartirish uchun serverda endpoint yo'q, shuning uchun administratorga murojaat yo'li ko'rsatiladi.
@@ -17,7 +18,7 @@ const Profile = () => {
      const [loaded, setLoaded] = useState(null) // bosh sahifa hali ochilmagan bo'lsa ma'lumotni o'zimiz olamiz
      const [copied, setCopied] = useState(false)
      const timer = useRef(null)
-     const data = outlet?.data ?? loaded
+     const data = loaded ?? outlet?.data // hadiyadan keyin yangilangan ma'lumot (loaded) bosh sahifadagi eskisidan ustun
 
      // GET /me/dashboard: mijoz faqat o'zini ko'radi (id tokendan olinadi)
      useEffect(() => {
@@ -28,6 +29,9 @@ const Profile = () => {
                .catch(() => alive && setLoaded({ failed: true }))
           return () => { alive = false }
      }, [outlet?.data])
+
+     // Hadiya qilingandan keyin abonementdagi tashriflar soni yangilanadi
+     const refresh = useCallback(() => api.get("/me/dashboard").then((res) => setLoaded(res.data)).catch(() => {}), [])
 
      useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -72,6 +76,8 @@ const Profile = () => {
                          Hozircha faol abonementingiz yo'q. Abonementni zalda administratordan olasiz yoki <a href={`tel:${PHONE}`}>{PHONE_VIEW}</a> raqamiga qo'ng'iroq qiling.
                     </Hint>)}
           </Section>
+
+          <GiftSection canGift={abonement?.state === "active" && left > 0} onGifted={refresh} />
 
           <Section title="Ma'lumotlarim" hint={<>
                Ismingiz yoki telefon raqamingiz noto'g'ri yozilgan bo'lsa, zalda administratorga ayting, u tuzatib beradi
