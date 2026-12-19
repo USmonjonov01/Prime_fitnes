@@ -47,6 +47,16 @@ export function createProxy({
     const headers = new Headers()
     for (const [k, v] of request.headers) if (!HOP.has(k.toLowerCase()) && !k.toLowerCase().startsWith("x-vercel") && k.toLowerCase() !== "x-forwarded-host") headers.set(k, v)
 
+    // Backend rate limit haqiqiy mijoz IP si bo'yicha ishlashi uchun: IP umumiy maxfiy kalit bilan birga yuboriladi.
+    // Mijoz o'zi yuborgan x-pf-* sarlavhalar o'chiriladi (soxtalashtirib bo'lmasin).
+    for (const k of [...headers.keys()]) if (k.toLowerCase().startsWith("x-pf-")) headers.delete(k)
+    const secret = process.env.PROXY_SHARED_SECRET
+    const clientIp = (request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0].trim()
+    if (secret && clientIp) {
+      headers.set("x-pf-proxy-secret", secret)
+      headers.set("x-pf-client-ip", clientIp)
+    }
+
     let lastError = null
     let lastResponse = null
     for (const base of order()) {
